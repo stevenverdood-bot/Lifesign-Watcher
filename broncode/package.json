@@ -1,0 +1,48 @@
+{
+  "name": "lifesign-watcher",
+  "version": "1.4.0",
+  "description": "Lifesign-Watcher - Digitale Nalatenschap & Maandelijkse Welzijnswachter voor macOS en Android",
+  "main": "electron/main.js",
+  "author": "Steven Verdood",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "pack:mac": "electron-builder --mac --dir",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "nodemailer": "^6.9.16"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "be.lifesign.app",
+    "productName": "Lifesign-Watcher",
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dir",
+          "arch": ["arm64"]
+        }
+      ],
+      "identity": null
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "package.json"
+    ]
+  }
+}

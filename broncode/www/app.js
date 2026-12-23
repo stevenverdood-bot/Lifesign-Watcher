@@ -1,0 +1,1554 @@
+// Lifesign-Watcher — Vereenvoudigde, niet-technische versie voor macOS & Android (5 talen, Zero-Knowledge, zonder SMS)
+
+(function () {
+  'use strict';
+
+  const isElectron = Boolean(window.electronAPI && window.electronAPI.isElectron);
+  const isCapacitor = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const CapPlugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : {};
+  if (isCapacitor && window.Capacitor.registerPlugin) {
+    ['Filesystem', 'Preferences', 'LocalNotifications', 'Share', 'CapacitorHttp'].forEach((pluginName) => {
+      if (!CapPlugins[pluginName]) {
+        CapPlugins[pluginName] = window.Capacitor.registerPlugin(pluginName);
+      }
+    });
+  }
+
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.4' of 'v2.0'):
+  const APP_VERSION = 'v1.4';
+  const COPYRIGHT_YEAR = '2026';
+
+  const uaString = String(navigator.userAgent || '');
+  const isIosBrowser = !isElectron && !isCapacitor && (
+    /iPhone|iPad|iPod/i.test(uaString) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+  const isStandalonePwa = !isElectron && !isCapacitor && (
+    Boolean(window.navigator.standalone) ||
+    Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+  );
+
+  // Standaard ingebakken Cloud-Wachter URL (werkt direct voor alle gebruikers zonder instellingen):
+  const DEFAULT_CLOUD_SERVER_URL = 'https://script.google.com/macros/s/AKfycbw87dW4r2YIztNjzVpxmPa19tOtxIDPUfM-F7FGo5g0BUpoH1c8KFfdIVmWBcEiR6Ks/exec';
+
+  const SUPPORTED_LANGS = ['nl', 'fr', 'de', 'en', 'es'];
+  const I18N = window.LIFE_SIGN_I18N || {};
+
+  function detectInitialLang() {
+    const nav = String(navigator.language || 'nl').slice(0, 2).toLowerCase();
+    return SUPPORTED_LANGS.includes(nav) ? nav : 'nl';
+  }
+
+  function generateReadableUnlockCode() {
+    const digits = () => String(Math.floor(1000 + Math.random() * 9000));
+    return `LS-${digits()}-${digits()}-${digits()}`;
+  }
+
+  function generateHexId(len) {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function buildDefaultStage2(langCode) {
+    const d = I18N[langCode] || I18N.nl;
+    return d.defaultStage2Intro + d.templates.kluis + d.templates.digitaal + d.templates.notaris;
+  }
+
+  function isUntouchedDefaultStage1(txt) {
+    const trimmed = String(txt || '').trim();
+    if (!trimmed) return true;
+    return SUPPORTED_LANGS.some((code) => I18N[code] && I18N[code].defaultStage1.trim() === trimmed);
+  }
+
+  function isUntouchedDefaultStage2(txt) {
+    const trimmed = String(txt || '').trim();
+    if (!trimmed) return true;
+    return SUPPORTED_LANGS.some((code) => buildDefaultStage2(code).trim() === trimmed);
+  }
+
+  function parseHHMM(timeStr, fallbackH = 10, fallbackM = 0) {
+    const parts = String(timeStr || '').split(':');
+    const hour = parts.length >= 1 && !isNaN(Number(parts[0])) ? Number(parts[0]) : fallbackH;
+    const minute = parts.length >= 2 && !isNaN(Number(parts[1])) ? Number(parts[1]) : fallbackM;
+    return {
+      hour: Math.min(Math.max(hour, 0), 23),
+      minute: Math.min(Math.max(minute, 0), 59),
+      label: `${String(Math.min(Math.max(hour, 0), 23)).padStart(2, '0')}:${String(Math.min(Math.max(minute, 0), 59)).padStart(2, '0')}`
+    };
+  }
+
+  function getSortedMultiDailyTimes(cfg) {
+    const rawList = [cfg.dailyTime1 || '09:00', cfg.dailyTime2 || '20:00'];
+    if (cfg.enableDailyTime3) {
+      rawList.push(cfg.dailyTime3 || '14:00');
+    }
+    const map = new Map();
+    rawList.forEach((ts) => {
+      const p = parseHHMM(ts);
+      map.set(p.label, p);
+    });
+    return Array.from(map.values()).sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  }
+
+  function computeNextScheduleDue(fromDate, cfg, isConfirmAction = false) {
+    const freq = cfg.checkInFrequency || 'monthly';
+    const y = fromDate.getFullYear();
+    const m = fromDate.getMonth();
+    const d = fromDate.getDate();
+
+    if (freq === 'multiple_daily') {
+      const slots = getSortedMultiDailyTimes(cfg);
+      const minLeadMs = isConfirmAction ? 90 * 1000 : 30 * 1000;
+      for (let i = 0; i < slots.length; i++) {
+        const cand = new Date(y, m, d, slots[i].hour, slots[i].minute, 0, 0);
+        if (cand.getTime() > fromDate.getTime() + minLeadMs) {
+          return cand;
+        }
+      }
+      return new Date(y, m, d + 1, slots[0].hour, slots[0].minute, 0, 0);
+    }
+
+    const { hour, minute } = parseHHMM(cfg.checkInTime || '10:00');
+
+    if (freq === 'daily') {
+      if (isConfirmAction) {
+        return new Date(y, m, d + 1, hour, minute, 0, 0);
+      }
+      const candToday = new Date(y, m, d, hour, minute, 0, 0);
+      if (candToday.getTime() > fromDate.getTime() + 60 * 1000) {
+        return candToday;
+      }
+      return new Date(y, m, d + 1, hour, minute, 0, 0);
+    }
+
+    if (freq === 'weekly') {
+      const targetDow = Number(cfg.checkInWeekday !== undefined ? cfg.checkInWeekday : 1);
+      let diff = (targetDow - fromDate.getDay() + 7) % 7;
+      let cand = new Date(y, m, d + diff, hour, minute, 0, 0);
+      if ((isConfirmAction && diff === 0) || cand.getTime() <= fromDate.getTime() + 60 * 1000) {
+        cand = new Date(y, m, d + diff + 7, hour, minute, 0, 0);
+      }
+      return cand;
+    }
+
+    // monthly (default)
+    const day = Math.min(Math.max(Number(cfg.checkInDay) || 1, 1), 28);
+    if (isConfirmAction) {
+      return new Date(y, m + 1, day, hour, minute, 0, 0);
+    }
+    const candidateThisMonth = new Date(y, m, day, hour, minute, 0, 0);
+    if (candidateThisMonth.getTime() > fromDate.getTime() + 60 * 1000) {
+      return candidateThisMonth;
+    }
+    return new Date(y, m + 1, day, hour, minute, 0, 0);
+  }
+
+  function computeUpcomingOccurrences(cfg, firstDueDate, count) {
+    const list = [];
+    if (!firstDueDate || isNaN(firstDueDate.getTime())) return list;
+    let cursor = firstDueDate;
+    for (let i = 0; i < count; i++) {
+      list.push(cursor);
+      cursor = computeNextScheduleDue(new Date(cursor.getTime() + 2 * 60 * 1000), cfg, true);
+    }
+    return list;
+  }
+
+  const initLang = detectInitialLang();
+
+  let state = {
+    appLanguage: initLang,
+    beneficiaryLang: 'same',
+    folderPath: '',
+    ownerName: '',
+    ownerEmail: '',
+    beneficiaryName: '',
+    beneficiaryEmail: '',
+    beneficiaryCc: '',
+    checkInFrequency: 'monthly',
+    checkInWeekday: 1,
+    checkInDay: 1,
+    checkInTime: '10:00',
+    dailyTime1: '09:00',
+    dailyTime2: '20:00',
+    enableDailyTime3: false,
+    dailyTime3: '14:00',
+    enableLowBatteryPopup: false,
+    lowBatteryThreshold: 10,
+    enableStage1: true,
+    stage1Days: 7,
+    stage2Days: 14,
+    unlockCode: generateReadableUnlockCode(),
+    cloudServerUrl: DEFAULT_CLOUD_SERVER_URL,
+    vaultId: 'v-' + generateHexId(16),
+    authKey: 'k-' + generateHexId(24),
+    stage1Text: (I18N[initLang] || I18N.nl).defaultStage1,
+    stage2Text: buildDefaultStage2(initLang),
+    status: {
+      lastCheckIn: new Date().toISOString(),
+      lastCheckInSource: 'Lifesign-Watcher',
+      nextDueDate: '',
+      stage1Sent: false,
+      stage2Sent: false,
+      popupShownForDue: ''
+    }
+  };
+  state.status.nextDueDate = computeNextScheduleDue(new Date(), state, false).toISOString();
+
+  function getAppLang() {
+    return SUPPORTED_LANGS.includes(state.appLanguage) ? state.appLanguage : 'nl';
+  }
+
+  function getEffectiveBenLang() {
+    if (state.beneficiaryLang && state.beneficiaryLang !== 'same' && SUPPORTED_LANGS.includes(state.beneficiaryLang)) {
+      return state.beneficiaryLang;
+    }
+    return getAppLang();
+  }
+
+  function formatTemplate(str, vars) {
+    let out = String(str || '');
+    if (vars) {
+      Object.keys(vars).forEach((k) => {
+        out = out.split('{' + k + '}').join(vars[k]);
+      });
+    }
+    return out;
+  }
+
+  function t(key, vars) {
+    const dict = I18N[getAppLang()] || I18N.nl;
+    const val = dict[key] !== undefined ? dict[key] : (I18N.nl[key] || key);
+    return formatTemplate(val, vars);
+  }
+
+  function bt(key, vars) {
+    const dict = I18N[getEffectiveBenLang()] || I18N[getAppLang()] || I18N.nl;
+    const val = dict[key] !== undefined ? dict[key] : (I18N.nl[key] || key);
+    return formatTemplate(val, vars);
+  }
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const box = $('toastBox');
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove('show'), 4500);
+  }
+
+  function formatLocalizedDate(isoStr) {
+    if (!isoStr) return '-';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '-';
+    const locale = (I18N[getAppLang()] && I18N[getAppLang()].locale) || 'nl-BE';
+    return d.toLocaleString(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function applyStaticTranslations() {
+    const lang = getAppLang();
+    document.documentElement.lang = lang;
+    document.title = t('windowTitle');
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (key) el.setAttribute('placeholder', t(key));
+    });
+
+    $('btnOpenAbout').textContent = t('btnAboutShort', { version: APP_VERSION });
+    $('aboutVersionBadge').textContent = t('aboutVersionLbl', { version: APP_VERSION });
+    $('aboutCopyrightLine').textContent = t('aboutCopyright', { year: COPYRIGHT_YEAR });
+
+    if (isElectron) {
+      $('platformBadge').textContent = t('platformMac');
+      if (window.electronAPI.setUiLanguage) {
+        window.electronAPI.setUiLanguage({
+          windowTitle: `${t('windowTitle')} (${APP_VERSION})`,
+          trayTooltip: `${t('trayTooltip')} (${APP_VERSION})`,
+          trayOpen: t('trayOpen'),
+          trayConfirm: t('trayConfirm'),
+          traySimulate: t('traySimulate'),
+          trayAbout: t('trayAbout', { version: APP_VERSION }),
+          trayQuit: t('trayQuit'),
+          folderDialogTitle: t('folderDialogTitle'),
+          folderDialogBtn: t('folderDialogBtn')
+        });
+      }
+    } else if (isCapacitor) {
+      $('platformBadge').textContent = t('platformAndroid');
+    } else {
+      $('platformBadge').textContent = (isIosBrowser || isStandalonePwa) ? t('platformIosPwa') : t('platformWeb');
+      state.folderPath = t('webVaultPath');
+      if ($('btnPickFolder')) $('btnPickFolder').style.display = 'none';
+      if ($('btnOpenFolder')) $('btnOpenFolder').textContent = t('btnWebDownloadCopy');
+      if ($('btnDashOpenFolder')) $('btnDashOpenFolder').textContent = t('btnWebDownloadCopy');
+    }
+  }
+
+  function buildFormattedLetterHtml(plainText, ownerName) {
+    const benLang = getEffectiveBenLang();
+    const ownerLabel = escapeHtml(ownerName || 'Lifesign-Watcher');
+    const title = escapeHtml(bt('htmlDocTitle'));
+    const sub = escapeHtml(bt('htmlDocSub', { owner: ownerName || 'Lifesign-Watcher' }));
+
+    return `<!DOCTYPE html>
+<html lang="${benLang}">
+<head>
+<meta charset="UTF-8">
+<title>${title} - ${ownerLabel}</title>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f4f7f6;padding:24px;color:#1a2421;">
+  <div style="max-width:680px;margin:0 auto;background:#ffffff;border-radius:14px;padding:32px;border:1px solid #d5e0dc;">
+    <h2 style="color:#146c5b;margin-top:0;">${title}</h2>
+    <p style="color:#52635e;font-size:13px;">${sub}</p>
+    <hr style="border:none;border-top:1px solid #e2ece9;margin:18px 0;">
+    <div style="white-space:pre-wrap;line-height:1.65;font-size:15px;">${escapeHtml(plainText)}</div>
+  </div>
+</body>
+</html>`;
+  }
+
+  // AES-256-GCM Zero-Knowledge Versleuteling (gebeurt 100% op het toestel zelf)
+  async function buildEncryptedHtml(plainText, unlockCode, ownerName) {
+    const cleanCode = String(unlockCode || '').trim();
+    if (!cleanCode || !window.crypto || !window.crypto.subtle) return null;
+    const enc = new TextEncoder();
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const keyMaterial = await window.crypto.subtle.importKey('raw', enc.encode(cleanCode), 'PBKDF2', false, ['deriveKey']);
+    const key = await window.crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt']
+    );
+    const cipherBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
+
+    const toB64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    const payloadJson = JSON.stringify({
+      salt: toB64(salt),
+      iv: toB64(iv),
+      ct: toB64(cipherBuf)
+    });
+
+    const benLang = getEffectiveBenLang();
+    const encTitle = escapeHtml(bt('encDocTitle'));
+    const encDesc = escapeHtml(bt('encDocDesc', { owner: ownerName || 'Lifesign-Watcher' }));
+    const encPh = escapeHtml(bt('encDocPlaceholder'));
+    const encBtn = escapeHtml(bt('encDocButton'));
+    const encWrong = JSON.stringify(bt('encDocWrongPw'));
+    const encRawComment = String(bt('encRawComment') || '').replace(/--/g, '-');
+    const encPreviewWarn = escapeHtml(bt('encPreviewWarn'));
+    const encCopyBtn = escapeHtml(bt('encCopyBtn'));
+    const encCopiedMsg = JSON.stringify(bt('encCopiedMsg'));
+    const encPrintBtn = escapeHtml(bt('encPrintBtn'));
+
+    return `<!DOCTYPE html>
+<!-- =========================================================================
+${encRawComment}
+========================================================================== -->
+<html lang="${benLang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${encTitle}</title>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f6f5;margin:0;padding:20px;color:#1a2421;">
+  <div style="max-width:660px;margin:12px auto;background:#ffffff;padding:28px;border-radius:16px;border:1px solid #d5e0dc;box-shadow:0 6px 22px rgba(0,0,0,0.07);">
+    <div id="previewWarn" style="background:#fffbeb;border:2px solid #d97706;color:#78350f;padding:16px;border-radius:12px;margin-bottom:20px;line-height:1.55;font-size:15px;font-weight:500;">${encPreviewWarn}</div>
+    <h2 style="color:#146c5b;margin-top:0;font-size:22px;">${encTitle}</h2>
+    <p style="line-height:1.6;font-size:15.5px;">${encDesc}</p>
+    <div id="unlockBox" style="margin-top:18px;">
+      <input type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${encPh}" onkeydown="if(event.key==='Enter')ontsleutel()" style="box-sizing:border-box;padding:14px 16px;width:100%;font-size:18px;font-family:monospace;letter-spacing:1px;border-radius:10px;border:2px solid #b8cbc4;margin-bottom:12px;">
+      <button type="button" onclick="ontsleutel()" style="box-sizing:border-box;width:100%;padding:16px 20px;background:#10856a;color:#ffffff;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer;">${encBtn}</button>
+      <p id="err" style="color:#b83227;font-weight:bold;margin-top:12px;line-height:1.4;"></p>
+    </div>
+    <div id="resultWrap" style="display:none;margin-top:18px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" onclick="kopieerBrief()" style="padding:10px 16px;background:#ecfdf5;color:#065f46;border:1.5px solid #10856a;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">${encCopyBtn}</button>
+        <button type="button" onclick="drukBriefAf()" style="padding:10px 16px;background:#f3f6f5;color:#1a2421;border:1.5px solid #c5d3ce;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">${encPrintBtn}</button>
+        <span id="copyMsg" style="align-self:center;color:#10856a;font-weight:bold;font-size:14px;"></span>
+      </div>
+      <pre id="out" style="white-space:pre-wrap;word-break:break-word;line-height:1.7;font-family:inherit;font-size:15.5px;background:#f9fbfa;padding:22px;border-radius:12px;border:1px solid #d5e0dc;margin:0;"></pre>
+    </div>
+  </div>
+<script>
+(function(){var w=document.getElementById('previewWarn');if(w)w.style.display='none';})();
+const DATA = ${payloadJson};
+const WRONG_MSG = ${encWrong};
+const COPIED_MSG = ${encCopiedMsg};
+function fromB64(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
+async function tryDecryptWith(code){
+  const enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(DATA.salt),iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(DATA.iv)},k,fromB64(DATA.ct));
+  return new TextDecoder().decode(pt);
+}
+async function ontsleutel(){
+  try{
+    document.getElementById('err').textContent='';
+    const pw=document.getElementById('pw').value.trim();
+    if(!pw)return;
+    let txt;
+    try{txt=await tryDecryptWith(pw);}catch(e1){
+      if(pw.toUpperCase()!==pw){txt=await tryDecryptWith(pw.toUpperCase());}else{throw e1;}
+    }
+    document.getElementById('out').textContent=txt;
+    document.getElementById('resultWrap').style.display='block';
+    document.getElementById('unlockBox').style.display='none';
+  }catch(e){
+    document.getElementById('err').textContent=WRONG_MSG;
+  }
+}
+function kopieerBrief(){
+  const txt=document.getElementById('out').textContent||'';
+  const done=function(){const m=document.getElementById('copyMsg');m.textContent=COPIED_MSG;setTimeout(function(){m.textContent='';},3000);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){fallbackCopy(txt,done);});
+  }else{fallbackCopy(txt,done);}
+}
+function fallbackCopy(txt,cb){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');cb();}catch(_){}
+  document.body.removeChild(ta);
+}
+function drukBriefAf(){
+  const txt=document.getElementById('out').textContent||'';
+  if(window.self!==window.top){
+    const w=window.open('','_blank');
+    if(w){
+      const d=w.document;d.open();
+      d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lifesign-Watcher</title></head><body style="font-family:sans-serif;padding:32px;white-space:pre-wrap;line-height:1.65;font-size:15px;"></body></html>');
+      d.close();d.body.textContent=txt;w.focus();w.print();return;
+    }
+  }
+  window.print();
+}
+</script>
+</body>
+</html>`;
+  }
+
+  async function performHttpRequest(url, method, headers, bodyObj) {
+    if (isElectron) {
+      return await window.electronAPI.httpRequest({ url, method, headers, body: bodyObj });
+    }
+    if (isCapacitor && CapPlugins.CapacitorHttp) {
+      try {
+        let res = await CapPlugins.CapacitorHttp.request({
+          url,
+          method: method || 'POST',
+          headers: headers || { 'Content-Type': 'text/plain;charset=utf-8' },
+          data: typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj),
+          disableRedirects: true
+        });
+        // Google Apps Script stuurt na POST een 302-redirect naar script.googleusercontent.com (GET)
+        if (res.status >= 300 && res.status < 400 && res.headers) {
+          const loc = res.headers.Location || res.headers.location;
+          if (loc) {
+            res = await CapPlugins.CapacitorHttp.request({
+              url: Array.isArray(loc) ? loc[0] : loc,
+              method: 'GET'
+            });
+          }
+        }
+        let parsed = res.data;
+        if (typeof parsed === 'string') {
+          try { parsed = JSON.parse(parsed); } catch (_) {}
+        }
+        return { ok: res.status >= 200 && res.status < 400, status: res.status, data: parsed };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    }
+    try {
+      const response = await fetch(url, {
+        method: method || 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyObj ? JSON.stringify(bodyObj) : undefined,
+        redirect: 'follow'
+      });
+      const txt = await response.text();
+      let parsed = txt;
+      try { parsed = JSON.parse(txt); } catch (_) {}
+      return { ok: response.ok, status: response.status, data: parsed };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  function getCleanCloudUrl() {
+    return String(state.cloudServerUrl || DEFAULT_CLOUD_SERVER_URL || '').trim().replace(/\/+$/, '');
+  }
+
+  async function callCloudWatcher(endpointPath, extraPayload = {}) {
+    const base = getCleanCloudUrl();
+    if (!base) return { ok: false, noUrl: true };
+    const actionName = endpointPath.replace(/^\/api\//, '');
+    const isGoogleScript = base.includes('script.google.com');
+    const targetUrl = isGoogleScript ? base : `${base}${endpointPath}`;
+    const payload = Object.assign(
+      {
+        action: actionName,
+        vaultId: state.vaultId,
+        authKey: state.authKey,
+        webAppUrl: base,
+        device: isElectron ? 'macOS' : isCapacitor ? 'Android' : 'Web'
+      },
+      extraPayload
+    );
+    return await performHttpRequest(targetUrl, 'POST', { 'Content-Type': 'text/plain;charset=utf-8' }, payload);
+  }
+
+  async function loadAllConfigAndFiles() {
+    if (isElectron) {
+      const defaultDir = await window.electronAPI.getDefaultFolder();
+      state.folderPath = defaultDir;
+      const savedCfg = await window.electronAPI.loadAppConfig();
+      if (savedCfg) {
+        state = Object.assign({}, state, savedCfg);
+        if (!state.folderPath) state.folderPath = defaultDir;
+      }
+      if (!state.cloudServerUrl || !state.cloudServerUrl.trim()) state.cloudServerUrl = DEFAULT_CLOUD_SERVER_URL;
+      if (!state.unlockCode) state.unlockCode = generateReadableUnlockCode();
+      if (!state.vaultId) state.vaultId = 'v-' + generateHexId(16);
+      if (!state.authKey) state.authKey = 'k-' + generateHexId(24);
+
+      const vault = await window.electronAPI.loadVaultFiles(state.folderPath);
+      if (vault && vault.ok && vault.exists) {
+        if (vault.stage1Text) state.stage1Text = vault.stage1Text;
+        if (vault.stage2Text) state.stage2Text = vault.stage2Text;
+        if (vault.statusObj) state.status = Object.assign({}, state.status, vault.statusObj);
+      } else {
+        await persistFilesToVault(false);
+      }
+    } else if (isCapacitor) {
+      $('btnExportShare').style.display = 'inline-flex';
+      state.folderPath = 'Documents/LifeSign_Kluis';
+      if (CapPlugins.Preferences) {
+        const res = await CapPlugins.Preferences.get({ key: 'lifesign_config' });
+        if (res && res.value) {
+          try {
+            state = Object.assign({}, state, JSON.parse(res.value));
+          } catch (_) {}
+        }
+      }
+      if (!state.cloudServerUrl || !state.cloudServerUrl.trim()) state.cloudServerUrl = DEFAULT_CLOUD_SERVER_URL;
+      if (!state.unlockCode) state.unlockCode = generateReadableUnlockCode();
+      if (!state.vaultId) state.vaultId = 'v-' + generateHexId(16);
+      if (!state.authKey) state.authKey = 'k-' + generateHexId(24);
+
+      await loadAndroidVaultFiles();
+      await scheduleAndroidNotifications();
+    } else {
+      const raw = localStorage.getItem('lifesign_config');
+      if (raw) {
+        try { state = Object.assign({}, state, JSON.parse(raw)); } catch (_) {}
+      }
+      state.folderPath = t('webVaultPath');
+      if (!state.cloudServerUrl || !state.cloudServerUrl.trim()) state.cloudServerUrl = DEFAULT_CLOUD_SERVER_URL;
+      if (!state.unlockCode) state.unlockCode = generateReadableUnlockCode();
+      if (!state.vaultId) state.vaultId = 'v-' + generateHexId(16);
+      if (!state.authKey) state.authKey = 'k-' + generateHexId(24);
+      if (navigator.storage && navigator.storage.persist) {
+        try { navigator.storage.persist().catch(() => {}); } catch (_) {}
+      }
+    }
+  }
+
+  async function saveConfigOnly() {
+    if (isElectron) {
+      await window.electronAPI.saveAppConfig(state);
+    } else if (isCapacitor && CapPlugins.Preferences) {
+      await CapPlugins.Preferences.set({ key: 'lifesign_config', value: JSON.stringify(state) });
+    } else {
+      localStorage.setItem('lifesign_config', JSON.stringify(state));
+    }
+  }
+
+  async function loadAndroidVaultFiles() {
+    if (!CapPlugins.Filesystem) return;
+    const subDir = state.folderPath.replace(/^Documents\//, '') || 'LifeSign_Kluis';
+    try {
+      const s2 = await CapPlugins.Filesystem.readFile({
+        path: `${subDir}/nalatenschap_brief.txt`,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8'
+      });
+      if (s2 && s2.data) state.stage2Text = s2.data;
+    } catch (_) {}
+    try {
+      const s1 = await CapPlugins.Filesystem.readFile({
+        path: `${subDir}/welzijnscheck_trap1.txt`,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8'
+      });
+      if (s1 && s1.data) state.stage1Text = s1.data;
+    } catch (_) {}
+    try {
+      const st = await CapPlugins.Filesystem.readFile({
+        path: `${subDir}/lifesign_status.json`,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8'
+      });
+      if (st && st.data) state.status = Object.assign({}, state.status, JSON.parse(st.data));
+    } catch (_) {}
+  }
+
+  async function persistFilesToVault(syncCloud = true) {
+    if (!state.unlockCode || !state.unlockCode.trim()) {
+      state.unlockCode = generateReadableUnlockCode();
+      $('unlockCodeInput').value = state.unlockCode;
+    }
+
+    const stage2Html = buildFormattedLetterHtml(state.stage2Text, state.ownerName);
+    const encryptedHtml = await buildEncryptedHtml(state.stage2Text, state.unlockCode, state.ownerName);
+
+    await saveConfigOnly();
+
+    if (isElectron) {
+      const res = await window.electronAPI.saveVaultFiles({
+        folderPath: state.folderPath,
+        stage1Text: state.stage1Text,
+        stage2Text: state.stage2Text,
+        stage2Html,
+        encryptedHtml,
+        removeEncrypted: false,
+        statusObj: state.status
+      });
+      if (!res.ok) {
+        showToast('Error: ' + res.error);
+        return false;
+      }
+    } else if (isCapacitor && CapPlugins.Filesystem) {
+      const subDir = state.folderPath.replace(/^Documents\//, '') || 'LifeSign_Kluis';
+      try {
+        await CapPlugins.Filesystem.mkdir({ path: subDir, directory: 'DOCUMENTS', recursive: true });
+      } catch (_) {}
+      await CapPlugins.Filesystem.writeFile({
+        path: `${subDir}/welzijnscheck_trap1.txt`,
+        data: state.stage1Text,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8',
+        recursive: true
+      });
+      await CapPlugins.Filesystem.writeFile({
+        path: `${subDir}/nalatenschap_brief.txt`,
+        data: state.stage2Text,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8',
+        recursive: true
+      });
+      await CapPlugins.Filesystem.writeFile({
+        path: `${subDir}/nalatenschap_brief.html`,
+        data: stage2Html,
+        directory: 'DOCUMENTS',
+        encoding: 'utf8',
+        recursive: true
+      });
+      if (encryptedHtml) {
+        await CapPlugins.Filesystem.writeFile({
+          path: `${subDir}/nalatenschap_versleuteld.html`,
+          data: encryptedHtml,
+          directory: 'DOCUMENTS',
+          encoding: 'utf8',
+          recursive: true
+        });
+      }
+      await CapPlugins.Filesystem.writeFile({
+        path: `${subDir}/lifesign_status.json`,
+        data: JSON.stringify(state.status, null, 2),
+        directory: 'DOCUMENTS',
+        encoding: 'utf8',
+        recursive: true
+      });
+    }
+
+    // ZERO-KNOWLEDGE CLOUD SYNC: stuurt ALLEEN het met AES-256 versleutelde bestand (NOOIT de ontsleutelcode of leesbare brief!)
+    if (syncCloud && getCleanCloudUrl()) {
+      const syncRes = await callCloudWatcher('/api/sync', {
+        ownerName: state.ownerName,
+        ownerEmail: state.ownerEmail,
+        ownerLang: getAppLang(),
+        beneficiaryName: state.beneficiaryName,
+        beneficiaryEmail: state.beneficiaryEmail,
+        beneficiaryCc: state.beneficiaryCc,
+        beneficiaryLang: getEffectiveBenLang(),
+        checkInFrequency: state.checkInFrequency || 'monthly',
+        checkInWeekday: state.checkInWeekday,
+        checkInDay: state.checkInDay,
+        checkInTime: state.checkInTime,
+        dailyTime1: state.dailyTime1,
+        dailyTime2: state.dailyTime2,
+        enableDailyTime3: state.enableDailyTime3,
+        dailyTime3: state.dailyTime3,
+        enableStage1: state.enableStage1,
+        stage1Days: state.stage1Days,
+        stage2Days: state.stage2Days,
+        stage1Text: state.stage1Text,
+        encryptedDossierHtml: encryptedHtml,
+        status: state.status
+      });
+      if (syncRes && syncRes.ok) {
+        return 'cloud_ok';
+      }
+      return 'cloud_err';
+    }
+    return true;
+  }
+
+  async function scheduleAndroidNotifications() {
+    if (!isCapacitor || !CapPlugins.LocalNotifications) return;
+    try {
+      const perm = await CapPlugins.LocalNotifications.requestPermissions();
+      if (perm.display !== 'granted') return;
+
+      if (CapPlugins.LocalNotifications.createChannel) {
+        try {
+          await CapPlugins.LocalNotifications.createChannel({
+            id: 'lifesign_urgent',
+            name: 'Lifesign-Watcher Controls',
+            description: 'Belangrijke controle-meldingen van Lifesign-Watcher',
+            importance: 5,
+            visibility: 1,
+            vibration: true,
+            lights: true
+          });
+        } catch (_) {}
+      }
+
+      await CapPlugins.LocalNotifications.cancel({
+        notifications: [
+          { id: 101 }, { id: 102 }, { id: 103 },
+          { id: 104 }, { id: 105 }, { id: 106 },
+          { id: 201 }, { id: 202 }
+        ]
+      });
+
+      const due = new Date(state.status.nextDueDate);
+      if (isNaN(due.getTime())) return;
+      const now = new Date();
+
+      const upcoming = computeUpcomingOccurrences(state, due, 6);
+      const notifications = [];
+      upcoming.forEach((dt, idx) => {
+        if (dt.getTime() > now.getTime()) {
+          notifications.push({
+            id: 101 + idx,
+            channelId: 'lifesign_urgent',
+            title: t('notifCheckinTitle'),
+            body: t('notifCheckinBody'),
+            schedule: { at: dt, allowWhileIdle: true }
+          });
+        }
+      });
+
+      const rem1 = new Date(due.getTime() + 1 * 24 * 3600 * 1000);
+      if (rem1.getTime() > now.getTime() && state.checkInFrequency === 'monthly') {
+        notifications.push({
+          id: 201,
+          title: t('notifRem1Title'),
+          body: t('notifRem1Body'),
+          schedule: { at: rem1, allowWhileIdle: true }
+        });
+      }
+      const rem2 = new Date(due.getTime() + 3 * 24 * 3600 * 1000);
+      if (rem2.getTime() > now.getTime() && (state.checkInFrequency === 'monthly' || state.checkInFrequency === 'weekly')) {
+        notifications.push({
+          id: 202,
+          title: t('notifRem2Title'),
+          body: t('notifRem2Body'),
+          schedule: { at: rem2, allowWhileIdle: true }
+        });
+      }
+      if (notifications.length > 0) {
+        await CapPlugins.LocalNotifications.schedule({ notifications });
+      }
+    } catch (e) {
+      console.warn('Android notification error:', e);
+    }
+  }
+
+  async function sendCloudTestEmail(stageNum, sendToSelf) {
+    collectFormValues();
+    const targetEmail = sendToSelf ? state.ownerEmail : state.beneficiaryEmail;
+    if (!targetEmail) {
+      return { ok: false, message: sendToSelf ? t('errFillOwnEmail') : t('errFillBenEmail') };
+    }
+    if (!getCleanCloudUrl()) {
+      return { ok: false, message: t('errNeedCloudUrl') };
+    }
+
+    await persistFilesToVault(true);
+    const res = await callCloudWatcher('/api/test', {
+      stage: stageNum,
+      sendToSelf: Boolean(sendToSelf)
+    });
+
+    if (res && res.ok && res.data && res.data.ok) {
+      return { ok: true, message: t('msgTestSent', { email: res.data.sentTo || targetEmail }) };
+    }
+    const errDetail = (res && res.data && res.data.error) || (res && res.error) || t('toastCloudError');
+    return { ok: false, message: errDetail };
+  }
+
+  async function confirmAliveCheckin(sourceLabel = 'Lifesign-Watcher App') {
+    const now = new Date();
+    const nextDue = computeNextScheduleDue(now, state, true);
+
+    state.status = {
+      lastCheckIn: now.toISOString(),
+      lastCheckInSource: sourceLabel,
+      nextDueDate: nextDue.toISOString(),
+      stage1Sent: false,
+      stage2Sent: false,
+      popupShownForDue: '',
+      lastOwnerReminderDay: -1
+    };
+
+    // Synchroniseert meteen de nieuwe nextDueDate (voor meerdere keren/dag, dagelijks, wekelijks of maandelijks) met de Cloud-Wachter!
+    await persistFilesToVault(true);
+    if (isCapacitor) {
+      await scheduleAndroidNotifications();
+    }
+
+    closeCheckinModal();
+    renderUI();
+    showToast(t('toastConfirmed', { date: formatLocalizedDate(state.status.nextDueDate) }));
+  }
+
+  let lowBatteryWarnedInCycle = false;
+
+  function openCheckinModal(opts = false) {
+    const modal = $('checkinModal');
+    if (!modal) return;
+
+    const isObj = opts && typeof opts === 'object';
+    const simulated = isObj ? Boolean(opts.simulated) : Boolean(opts);
+    const lowBatteryPct = isObj && opts.lowBatteryPct !== undefined ? opts.lowBatteryPct : null;
+
+    const battPill = $('modalBatteryPill');
+    let notifTitle = simulated ? t('modalTitleSim') : t('notifCheckinTitle');
+    let notifBody = t('notifCheckinBody');
+
+    if (lowBatteryPct !== null) {
+      battPill.style.display = 'inline-block';
+      battPill.textContent = t('lowBattPill', { pct: lowBatteryPct });
+      $('modalTitle').textContent = t('lowBattModalTitle', { pct: lowBatteryPct });
+      $('modalDescription').textContent = t('lowBattModalDesc');
+      notifTitle = t('notifLowBattTitle', { pct: lowBatteryPct });
+      notifBody = t('notifLowBattBody');
+    } else {
+      battPill.style.display = 'none';
+      $('modalTitle').textContent = simulated ? t('modalTitleSim') : t('modalTitle');
+      $('modalDescription').textContent = t('modalDesc');
+    }
+
+    modal.classList.add('open');
+
+    if (isElectron) {
+      if (window.electronAPI.presentCheckinOverlay) {
+        window.electronAPI.presentCheckinOverlay();
+      }
+      window.electronAPI.showNativeNotification({
+        title: notifTitle,
+        body: notifBody,
+        bringToFront: true,
+        openPopup: false
+      });
+    } else if (isCapacitor && CapPlugins.LocalNotifications && !simulated) {
+      CapPlugins.LocalNotifications.schedule({
+        notifications: [
+          {
+            id: lowBatteryPct !== null ? 302 : 301,
+            channelId: 'lifesign_urgent',
+            title: notifTitle,
+            body: notifBody,
+            schedule: { at: new Date(Date.now() + 400), allowWhileIdle: true }
+          }
+        ]
+      }).catch(() => {});
+    } else if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(notifTitle, { body: notifBody });
+    }
+  }
+
+  function closeCheckinModal() {
+    $('checkinModal').classList.remove('open');
+    if (isElectron && window.electronAPI.dismissCheckinOverlay) {
+      window.electronAPI.dismissCheckinOverlay();
+    }
+  }
+
+  async function evaluateBatteryState(percent, charging) {
+    if (!state.enableLowBatteryPopup) return;
+    if (typeof percent !== 'number' || isNaN(percent)) return;
+    const threshold = Math.min(Math.max(Number(state.lowBatteryThreshold) || 10, 2), 50);
+
+    if (charging || percent > threshold + 3) {
+      lowBatteryWarnedInCycle = false;
+      return;
+    }
+
+    if (!charging && percent <= threshold && !lowBatteryWarnedInCycle) {
+      lowBatteryWarnedInCycle = true;
+      openCheckinModal({ simulated: false, lowBatteryPct: Math.round(percent) });
+    }
+  }
+
+  async function pollNativeBattery() {
+    if (!state.enableLowBatteryPopup) return;
+    if (isElectron && window.electronAPI.getBatteryStatus) {
+      try {
+        const b = await window.electronAPI.getBatteryStatus();
+        if (b && b.ok && b.hasBattery) {
+          await evaluateBatteryState(b.percent, b.charging);
+          return;
+        }
+      } catch (_) {}
+    }
+    if (navigator.getBattery) {
+      try {
+        const batt = await navigator.getBattery();
+        if (batt && typeof batt.level === 'number') {
+          await evaluateBatteryState(Math.round(batt.level * 100), Boolean(batt.charging));
+        }
+      } catch (_) {}
+    }
+  }
+
+  function initBatteryWatcher() {
+    if (navigator.getBattery) {
+      navigator.getBattery().then((batt) => {
+        const onBattChange = () => {
+          evaluateBatteryState(Math.round(batt.level * 100), Boolean(batt.charging));
+        };
+        batt.addEventListener('levelchange', onBattChange);
+        batt.addEventListener('chargingchange', onBattChange);
+        onBattChange();
+      }).catch(() => {});
+    }
+    pollNativeBattery();
+    setInterval(pollNativeBattery, 60 * 1000);
+  }
+
+  async function checkScheduleTick() {
+    const now = new Date();
+    const due = new Date(state.status.nextDueDate);
+    if (isNaN(due.getTime())) return;
+
+    if (now.getTime() >= due.getTime()) {
+      if (state.status.popupShownForDue !== state.status.nextDueDate) {
+        state.status.popupShownForDue = state.status.nextDueDate;
+        await saveConfigOnly();
+        openCheckinModal(false);
+      }
+      renderUI();
+    }
+  }
+
+  function updateFrequencyFieldsVisibility() {
+    const freq = $('checkInFrequency').value || 'monthly';
+    $('freqSingleRow').style.display = freq === 'multiple_daily' ? 'none' : 'grid';
+    $('freqMonthlyBox').style.display = freq === 'monthly' ? 'block' : 'none';
+    $('freqWeeklyBox').style.display = freq === 'weekly' ? 'block' : 'none';
+    $('freqSingleTimeBox').style.display = freq === 'multiple_daily' ? 'none' : 'block';
+    $('freqMultiDailyBox').style.display = freq === 'multiple_daily' ? 'block' : 'none';
+    $('dailyTime3Group').style.display = $('enableDailyTime3').checked ? 'block' : 'none';
+  }
+
+  function getWeekdayName(dow) {
+    const keys = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'];
+    return t(keys[Number(dow) % 7] || 'dayMon');
+  }
+
+  function populateFormFields() {
+    $('appLangSelect').value = getAppLang();
+    $('beneficiaryLang').value = state.beneficiaryLang || 'same';
+
+    $('stage1Editor').value = state.stage1Text || '';
+    $('stage2Editor').value = state.stage2Text || '';
+    $('unlockCodeInput').value = state.unlockCode || '';
+
+    $('beneficiaryName').value = state.beneficiaryName || '';
+    $('beneficiaryEmail').value = state.beneficiaryEmail || '';
+    $('beneficiaryCc').value = state.beneficiaryCc || '';
+
+    $('ownerName').value = state.ownerName || '';
+    $('ownerEmail').value = state.ownerEmail || '';
+    $('checkInFrequency').value = state.checkInFrequency || 'monthly';
+    $('checkInWeekday').value = String(state.checkInWeekday !== undefined ? state.checkInWeekday : 1);
+    $('checkInDay').value = state.checkInDay || 1;
+    $('checkInTime').value = state.checkInTime || '10:00';
+    $('dailyTime1').value = state.dailyTime1 || '09:00';
+    $('dailyTime2').value = state.dailyTime2 || '20:00';
+    $('enableDailyTime3').checked = Boolean(state.enableDailyTime3);
+    $('dailyTime3').value = state.dailyTime3 || '14:00';
+    $('enableLowBatteryPopup').checked = Boolean(state.enableLowBatteryPopup);
+    $('lowBatteryThreshold').value = state.lowBatteryThreshold || 10;
+
+    $('enableStage1').checked = state.enableStage1 !== false;
+    $('stage1Days').value = state.stage1Days || 7;
+    $('stage2Days').value = state.stage2Days || 14;
+
+    $('cloudServerUrl').value = state.cloudServerUrl || DEFAULT_CLOUD_SERVER_URL || '';
+    $('devicePairCode').value = `${state.vaultId}:${state.authKey}`;
+
+    updateFrequencyFieldsVisibility();
+    updateLowBatteryVisibility();
+    updateStage2Visibility();
+  }
+
+  function updateLowBatteryVisibility() {
+    $('lowBatteryThresholdGroup').style.display = $('enableLowBatteryPopup').checked ? 'block' : 'none';
+  }
+
+  function collectFormValues() {
+    state.appLanguage = $('appLangSelect').value || 'nl';
+    state.beneficiaryLang = $('beneficiaryLang').value || 'same';
+
+    state.stage1Text = $('stage1Editor').value;
+    state.stage2Text = $('stage2Editor').value;
+    state.unlockCode = $('unlockCodeInput').value.trim() || state.unlockCode;
+
+    state.beneficiaryName = $('beneficiaryName').value.trim();
+    state.beneficiaryEmail = $('beneficiaryEmail').value.trim();
+    state.beneficiaryCc = $('beneficiaryCc').value.trim();
+
+    state.ownerName = $('ownerName').value.trim();
+    state.ownerEmail = $('ownerEmail').value.trim();
+    state.checkInFrequency = $('checkInFrequency').value || 'monthly';
+    state.checkInWeekday = Number($('checkInWeekday').value);
+    if (isNaN(state.checkInWeekday)) state.checkInWeekday = 1;
+    state.checkInDay = Math.min(Math.max(Number($('checkInDay').value) || 1, 1), 28);
+    state.checkInTime = $('checkInTime').value || '10:00';
+    state.dailyTime1 = $('dailyTime1').value || '09:00';
+    state.dailyTime2 = $('dailyTime2').value || '20:00';
+    state.enableDailyTime3 = $('enableDailyTime3').checked;
+    state.dailyTime3 = $('dailyTime3').value || '14:00';
+    state.enableLowBatteryPopup = $('enableLowBatteryPopup').checked;
+    state.lowBatteryThreshold = Math.min(Math.max(Number($('lowBatteryThreshold').value) || 10, 2), 50);
+
+    state.enableStage1 = $('enableStage1').checked;
+    state.stage1Days = Math.max(Number($('stage1Days').value) || 7, 1);
+    state.stage2Days = Math.max(Number($('stage2Days').value) || 14, state.stage1Days + 1);
+
+    state.cloudServerUrl = $('cloudServerUrl').value.trim();
+    const pairRaw = $('devicePairCode').value.trim();
+    if (pairRaw && pairRaw.includes(':')) {
+      const [vid, akey] = pairRaw.split(':');
+      if (vid && akey && vid.length >= 8 && akey.length >= 8) {
+        state.vaultId = vid.trim();
+        state.authKey = akey.trim();
+      }
+    }
+  }
+
+  function updateStage2Visibility() {
+    $('stage2DaysGroup').style.display = $('enableStage1').checked ? 'block' : 'none';
+  }
+
+  function renderUI() {
+    applyStaticTranslations();
+
+    const now = new Date();
+    const due = new Date(state.status.nextDueDate);
+    const isOverdue = !isNaN(due.getTime()) && now.getTime() >= due.getTime();
+
+    const hero = $('statusHeroCard');
+    const badge = $('statusBadge');
+    if (isOverdue) {
+      const daysLate = Math.floor((now.getTime() - due.getTime()) / (1000 * 3600 * 24));
+      hero.classList.add('overdue');
+      badge.classList.add('warning');
+      badge.textContent = t('badgeWarn');
+      $('statusHeadline').textContent = t('headlineOverdue', { days: daysLate });
+    } else {
+      hero.classList.remove('overdue');
+      badge.classList.remove('warning');
+      badge.textContent = t('badgeOk');
+      $('statusHeadline').textContent = t('headlineNext', { date: formatLocalizedDate(state.status.nextDueDate) });
+    }
+
+    $('statusSubtext').textContent = t('subLastCheckin', {
+      date: formatLocalizedDate(state.status.lastCheckIn)
+    });
+
+    const hasCloud = Boolean(getCleanCloudUrl());
+    $('cloudConnectionStatus').textContent = hasCloud ? t('cloudActivePill') : t('cloudLocalPill');
+    $('cloudConnectionStatus').style.color = hasCloud ? 'var(--primary)' : 'var(--accent-amber)';
+
+    $('dashFolderPath').textContent = state.folderPath;
+    $('editorFolderPath').textContent = state.folderPath;
+
+    const freq = state.checkInFrequency || 'monthly';
+    if (freq === 'multiple_daily') {
+      const slotsText = getSortedMultiDailyTimes(state).map((s) => s.label).join(' & ');
+      $('summaryStep0Badge').textContent = t('step0BadgeMultiDaily');
+      $('summaryScheduleTitle').textContent = t('step0TitleMultiDaily', { times: slotsText });
+    } else if (freq === 'daily') {
+      $('summaryStep0Badge').textContent = t('step0BadgeDaily');
+      $('summaryScheduleTitle').textContent = t('step0TitleDaily', { time: state.checkInTime });
+    } else if (freq === 'weekly') {
+      $('summaryStep0Badge').textContent = t('step0BadgeWeekly');
+      $('summaryScheduleTitle').textContent = t('step0TitleWeekly', {
+        weekday: getWeekdayName(state.checkInWeekday),
+        time: state.checkInTime
+      });
+    } else {
+      $('summaryStep0Badge').textContent = t('step0Badge');
+      $('summaryScheduleTitle').textContent = t('step0Title', {
+        day: state.checkInDay,
+        time: state.checkInTime
+      });
+    }
+
+    if (state.enableStage1) {
+      $('summaryStage1Badge').textContent = t('step1Badge2Stage', { days: state.stage1Days });
+      $('summaryStage1Title').textContent = t('step1Title2Stage');
+      $('summaryStage2Badge').textContent = t('step2Badge2Stage', { days: state.stage2Days });
+    } else {
+      $('summaryStage1Badge').textContent = t('step1Badge1Stage');
+      $('summaryStage1Title').textContent = t('step1Title1Stage');
+      $('summaryStage2Badge').textContent = t('step2Badge1Stage', { days: state.stage1Days });
+    }
+
+    const benLangDict = I18N[getEffectiveBenLang()] || I18N.nl;
+    if (state.beneficiaryEmail) {
+      $('dashBeneficiarySummary').innerHTML =
+        `<strong>${escapeHtml(state.beneficiaryName || '-')}</strong><br>` +
+        `${escapeHtml(t('dashBenEmailLbl'))}: ${escapeHtml(state.beneficiaryEmail)}<br>` +
+        `${escapeHtml(t('dashBenLangLbl'))}: ${escapeHtml(benLangDict.langName)}`;
+    } else {
+      $('dashBeneficiarySummary').innerHTML = `<em>${escapeHtml(t('dashBenEmpty'))}</em>`;
+    }
+  }
+
+  async function handleLanguageChange(newLang) {
+    if (!SUPPORTED_LANGS.includes(newLang)) return;
+    const currentS1 = $('stage1Editor').value;
+    const currentS2 = $('stage2Editor').value;
+
+    state.appLanguage = newLang;
+    const targetBenLang = getEffectiveBenLang();
+
+    if (isUntouchedDefaultStage1(currentS1)) {
+      state.stage1Text = (I18N[targetBenLang] || I18N.nl).defaultStage1;
+      $('stage1Editor').value = state.stage1Text;
+    }
+    if (isUntouchedDefaultStage2(currentS2)) {
+      state.stage2Text = buildDefaultStage2(targetBenLang);
+      $('stage2Editor').value = state.stage2Text;
+    }
+
+    await saveConfigOnly();
+    if (isCapacitor) {
+      await scheduleAndroidNotifications();
+    }
+    renderUI();
+  }
+
+  function bindEvents() {
+    $('appLangSelect').addEventListener('change', (e) => handleLanguageChange(e.target.value));
+
+    $('beneficiaryLang').addEventListener('change', async () => {
+      collectFormValues();
+      const targetBenLang = getEffectiveBenLang();
+      if (isUntouchedDefaultStage1($('stage1Editor').value)) {
+        state.stage1Text = (I18N[targetBenLang] || I18N.nl).defaultStage1;
+        $('stage1Editor').value = state.stage1Text;
+      }
+      if (isUntouchedDefaultStage2($('stage2Editor').value)) {
+        state.stage2Text = buildDefaultStage2(targetBenLang);
+        $('stage2Editor').value = state.stage2Text;
+      }
+      await saveConfigOnly();
+      renderUI();
+    });
+
+    $('btnResetLangDefault').addEventListener('click', () => {
+      const targetLang = getEffectiveBenLang();
+      const currentVal = $('stage2Editor').value.trim();
+      if (!currentVal || isUntouchedDefaultStage2(currentVal) || confirm(t('confirmReplaceLetter'))) {
+        state.stage1Text = (I18N[targetLang] || I18N.nl).defaultStage1;
+        state.stage2Text = buildDefaultStage2(targetLang);
+        $('stage1Editor').value = state.stage1Text;
+        $('stage2Editor').value = state.stage2Text;
+        showToast(t('toastTemplateReplaced'));
+      }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.querySelectorAll('[data-goto-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-goto-tab')));
+    });
+
+    $('btnConfirmNow').addEventListener('click', () => confirmAliveCheckin('Lifesign-Watcher App'));
+    $('btnModalConfirmOk').addEventListener('click', () => confirmAliveCheckin('Pop-up OK'));
+    $('btnModalSnooze').addEventListener('click', () => closeCheckinModal());
+
+    // Ontsleutelcode genereren & Kaartje tonen/afdrukken
+    $('btnGenerateCode').addEventListener('click', () => {
+      state.unlockCode = generateReadableUnlockCode();
+      $('unlockCodeInput').value = state.unlockCode;
+    });
+
+    $('btnShowUnlockCard').addEventListener('click', () => {
+      collectFormValues();
+      $('cardOwnerVal').textContent = state.ownerName || '-';
+      $('cardBenVal').textContent = state.beneficiaryName || state.beneficiaryEmail || '-';
+      $('cardCodeVal').textContent = state.unlockCode;
+      $('unlockCardModal').classList.add('open');
+    });
+
+    $('btnCloseCardModal').addEventListener('click', () => {
+      $('unlockCardModal').classList.remove('open');
+    });
+
+    $('btnPrintCardNow').addEventListener('click', async () => {
+      if (isCapacitor && CapPlugins.Share) {
+        await CapPlugins.Share.share({
+          title: t('cardPrintTitle'),
+          text: `${t('cardPrintTitle')}\n${t('cardPrintOwner')} ${state.ownerName || '-'}\n${t('cardPrintCodeLbl')} ${state.unlockCode}\n\n${t('cardPrintHow')}`
+        });
+      } else {
+        window.print();
+      }
+    });
+
+    // Map kiezen & openen
+    $('btnPickFolder').addEventListener('click', async () => {
+      if (isElectron) {
+        const picked = await window.electronAPI.pickFolder(state.folderPath);
+        if (picked) {
+          state.folderPath = picked;
+          const existing = await window.electronAPI.loadVaultFiles(picked);
+          if (existing && existing.exists && existing.stage2Text) {
+            state.stage2Text = existing.stage2Text;
+            if (existing.stage1Text) state.stage1Text = existing.stage1Text;
+            if (existing.statusObj) state.status = Object.assign({}, state.status, existing.statusObj);
+            populateFormFields();
+            showToast(t('toastFolderLoaded'));
+          } else {
+            await persistFilesToVault(false);
+            showToast(t('toastFolderSet', { path: picked }));
+          }
+          renderUI();
+        }
+      } else if (isCapacitor) {
+        const customSub = prompt(
+          t('folderDialogTitle'),
+          state.folderPath.replace(/^Documents\//, '') || 'LifeSign_Kluis'
+        );
+        if (customSub) {
+          state.folderPath = 'Documents/' + customSub.replace(/[^a-zA-Z0-9_-]/g, '_');
+          await persistFilesToVault(false);
+          renderUI();
+          showToast(t('toastFolderSet', { path: state.folderPath }));
+        }
+      }
+    });
+
+    const openFolderHandler = async () => {
+      if (isElectron) {
+        await persistFilesToVault(false);
+        await window.electronAPI.openFolder(state.folderPath);
+      } else if (isCapacitor) {
+        await persistFilesToVault(false);
+        showToast(t('toastAndroidFolderInfo', { folder: state.folderPath.replace(/^Documents\//, '') }));
+      } else {
+        collectFormValues();
+        await persistFilesToVault(false);
+        const readableHtml = buildFormattedLetterHtml(state.stage2Text, state.ownerName);
+        const fileName = 'Lifesign_Mijn_Brief.html';
+        try {
+          const fileObj = new File([readableHtml], fileName, { type: 'text/html' });
+          if (isIosBrowser && navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({ files: [fileObj], title: 'Lifesign-Watcher' });
+            return;
+          }
+        } catch (_) {}
+        const blob = new Blob([readableHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast(t('toastWebCopyDownloaded'));
+      }
+    };
+    $('btnOpenFolder').addEventListener('click', openFolderHandler);
+    $('btnDashOpenFolder').addEventListener('click', openFolderHandler);
+
+    $('btnExportShare').addEventListener('click', async () => {
+      collectFormValues();
+      await persistFilesToVault(false);
+      if (isCapacitor && CapPlugins.Share && CapPlugins.Filesystem) {
+        try {
+          const subDir = state.folderPath.replace(/^Documents\//, '') || 'LifeSign_Kluis';
+          const uriRes = await CapPlugins.Filesystem.getUri({
+            path: `${subDir}/nalatenschap_versleuteld.html`,
+            directory: 'DOCUMENTS'
+          });
+          await CapPlugins.Share.share({ title: 'Lifesign-Watcher', url: uriRes.uri });
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+    });
+
+    document.querySelectorAll('[data-template]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const key = chip.getAttribute('data-template');
+        const langDict = I18N[getEffectiveBenLang()] || I18N.nl;
+        const snippet = langDict.templates && langDict.templates[key];
+        if (!snippet) return;
+        const editor = $('stage2Editor');
+        editor.value = editor.value.trimEnd() + '\n' + snippet;
+        editor.focus();
+        editor.scrollTop = editor.scrollHeight;
+        showToast(t('toastChipAdded'));
+      });
+    });
+
+    $('btnSaveLetter').addEventListener('click', async () => {
+      collectFormValues();
+      const res = await persistFilesToVault(true);
+      if (res) {
+        const locale = (I18N[getAppLang()] && I18N[getAppLang()].locale) || 'nl-BE';
+        const nowStr = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+        $('saveLetterFeedback').textContent = t('savedAtFeedback', { time: nowStr });
+        renderUI();
+        if (res === 'cloud_ok') {
+          showToast(t('toastCloudSynced'));
+        } else if (res === 'cloud_err') {
+          showToast(t('toastCloudError'));
+        } else {
+          showToast(t('toastLetterSaved'));
+        }
+      }
+    });
+
+    $('checkInFrequency').addEventListener('change', updateFrequencyFieldsVisibility);
+    $('enableDailyTime3').addEventListener('change', updateFrequencyFieldsVisibility);
+    $('enableLowBatteryPopup').addEventListener('change', updateLowBatteryVisibility);
+    $('enableStage1').addEventListener('change', updateStage2Visibility);
+    $('btnSaveSchedule').addEventListener('click', async () => {
+      collectFormValues();
+      state.status.nextDueDate = computeNextScheduleDue(new Date(), state, false).toISOString();
+      state.status.popupShownForDue = '';
+      const res = await persistFilesToVault(true);
+      if (isCapacitor) {
+        await scheduleAndroidNotifications();
+      }
+      renderUI();
+      showToast(res === 'cloud_ok' ? t('toastCloudSynced') : t('toastScheduleSaved'));
+    });
+
+    $('btnSaveAdmin').addEventListener('click', async () => {
+      collectFormValues();
+      $('devicePairCode').value = `${state.vaultId}:${state.authKey}`;
+      const res = await persistFilesToVault(true);
+      renderUI();
+      showToast(res === 'cloud_ok' ? t('toastCloudSynced') : t('toastCloudError'));
+    });
+
+    function showTestResultAndScroll(titleText, bodyText, alsoOpenPreviewModal = false, modalTitleText = '') {
+      const area = $('testResultArea');
+      area.style.display = 'block';
+      $('testResultTitle').textContent = titleText;
+      $('testResultBox').textContent = bodyText;
+
+      if (alsoOpenPreviewModal) {
+        $('previewModalTitle').textContent = modalTitleText || titleText;
+        $('previewModalContent').textContent = bodyText;
+        $('previewModal').classList.add('open');
+      } else {
+        area.classList.remove('highlight-flash');
+        void area.offsetWidth;
+        area.classList.add('highlight-flash');
+        setTimeout(() => {
+          area.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
+      }
+    }
+
+    $('btnClosePreviewModal').addEventListener('click', () => {
+      $('previewModal').classList.remove('open');
+    });
+    $('previewModal').addEventListener('click', (e) => {
+      if (e.target === $('previewModal')) $('previewModal').classList.remove('open');
+    });
+
+    // Testen
+    $('btnSimPopup').addEventListener('click', () => openCheckinModal({ simulated: true }));
+    $('btnSimLowBatt').addEventListener('click', () => {
+      collectFormValues();
+      const testPct = Math.max((Number(state.lowBatteryThreshold) || 10) - 2, 1);
+      openCheckinModal({ simulated: true, lowBatteryPct: testPct });
+    });
+
+    $('btnPreviewStage1').addEventListener('click', () => {
+      collectFormValues();
+      const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+      const content =
+        `TO: ${state.beneficiaryEmail || '-'}\n` +
+        `SUBJECT: ${bt('mailStage1Subject', { owner: ownerLbl })}\n` +
+        `--------------------------------------------------\n` +
+        state.stage1Text;
+      showTestResultAndScroll(t('lblTestResult'), content, true, t('previewModalHeading1'));
+    });
+
+    $('btnPreviewStage2').addEventListener('click', async () => {
+      collectFormValues();
+      await persistFilesToVault(false);
+      let diskText = state.stage2Text;
+      if (isElectron) {
+        const v = await window.electronAPI.loadVaultFiles(state.folderPath);
+        if (v && v.stage2Text) diskText = v.stage2Text;
+      }
+      const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+      const content =
+        `ATTACHMENT: LifeSign_Dossier.html (AES-256 Zero-Knowledge)\n` +
+        `FOLDER: ${state.folderPath}\n` +
+        `TO: ${state.beneficiaryEmail || '-'}\n` +
+        `SUBJECT: ${bt('mailStage2Subject', { owner: ownerLbl })}\n` +
+        `--------------------------------------------------\n` +
+        diskText;
+      showTestResultAndScroll(`${t('lblTestResult')} (${state.folderPath})`, content, true, t('previewModalHeading2'));
+    });
+
+    $('btnSendTestStage1').addEventListener('click', async () => {
+      const toSelf = $('testSendToSelf').checked;
+      const res = await sendCloudTestEmail(1, toSelf);
+      showTestResultAndScroll(res.ok ? '✔ OK' : '⚠ Info', res.message, false);
+      showToast(res.message);
+    });
+
+    $('btnSendTestStage2').addEventListener('click', async () => {
+      const toSelf = $('testSendToSelf').checked;
+      const res = await sendCloudTestEmail(2, toSelf);
+      showTestResultAndScroll(res.ok ? '✔ OK' : '⚠ Info', res.message, false);
+      showToast(res.message);
+    });
+
+    // Over / About Lifesign-Watcher pop-up
+    $('btnOpenAbout').addEventListener('click', () => {
+      $('aboutModal').classList.add('open');
+    });
+    $('btnCloseAbout').addEventListener('click', () => {
+      $('aboutModal').classList.remove('open');
+    });
+    $('aboutModal').addEventListener('click', (e) => {
+      if (e.target === $('aboutModal')) $('aboutModal').classList.remove('open');
+    });
+
+    if (isElectron) {
+      window.electronAPI.onTriggerCheckinPopup((data) => {
+        openCheckinModal(Boolean(data && data.simulated));
+      });
+      window.electronAPI.onQuickConfirmCheckin(() => {
+        confirmAliveCheckin('macOS Menu');
+      });
+      if (window.electronAPI.onOpenAboutModal) {
+        window.electronAPI.onOpenAboutModal(() => {
+          $('aboutModal').classList.add('open');
+        });
+      }
+    }
+
+    if (isCapacitor && CapPlugins.LocalNotifications) {
+      CapPlugins.LocalNotifications.addListener('localNotificationActionPerformed', () => {
+        openCheckinModal(false);
+      });
+    }
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === tabId);
+    });
+  }
+
+  async function init() {
+    await loadAllConfigAndFiles();
+    populateFormFields();
+    bindEvents();
+    renderUI();
+
+    if (getCleanCloudUrl()) {
+      callCloudWatcher('/api/status').then((res) => {
+        if (res && res.ok && res.data && res.data.ok && res.data.status) {
+          const remoteCheck = new Date(res.data.status.lastCheckIn);
+          const localCheck = new Date(state.status.lastCheckIn);
+          if (!isNaN(remoteCheck.getTime()) && remoteCheck.getTime() > localCheck.getTime()) {
+            state.status = Object.assign({}, state.status, res.data.status);
+            persistFilesToVault(false);
+            renderUI();
+          }
+        }
+      });
+    }
+
+    if ($('iosInstallBanner')) {
+      if (isIosBrowser && !isStandalonePwa && localStorage.getItem('lifesign_hide_ios_tip') !== '1') {
+        $('iosInstallBanner').style.display = 'flex';
+      }
+      if ($('btnDismissIosBanner')) {
+        $('btnDismissIosBanner').addEventListener('click', () => {
+          $('iosInstallBanner').style.display = 'none';
+          try { localStorage.setItem('lifesign_hide_ios_tip', '1'); } catch (_) {}
+        });
+      }
+    }
+
+    if (!isElectron && !isCapacitor && 'serviceWorker' in navigator && /^https?:/i.test(window.location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    await checkScheduleTick();
+    setInterval(checkScheduleTick, 30 * 1000);
+    initBatteryWatcher();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

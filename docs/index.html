@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#115E4E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lifesign-Watcher" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <title>Lifesign-Watcher — Digital Legacy &amp; Wellness Switch</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">&#128154;</div>
+        <div>
+          <h1>Lifesign-Watcher</h1>
+          <p data-i18n="appSubtitle">Digitale Nalatenschap &amp; Maandelijkse Welzijnswachter</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <select id="appLangSelect" class="lang-select" aria-label="Language / Taalkeuze">
+          <option value="nl">&#127475;&#127473; Nederlands</option>
+          <option value="fr">&#127467;&#127479; Français</option>
+          <option value="de">&#127465;&#127466; Deutsch</option>
+          <option value="en">&#127468;&#127463; English</option>
+          <option value="es">&#127466;&#127480; Español</option>
+        </select>
+        <div class="platform-pill" id="platformBadge">...</div>
+        <button class="about-pill-btn" id="btnOpenAbout" type="button">&#9432; v1.0</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" aria-label="Main Navigation">
+    <div class="nav-tabs-inner">
+      <button class="tab-btn active" data-tab="tab-dashboard" data-i18n="tab1">1. Overzicht &amp; OK</button>
+      <button class="tab-btn" data-tab="tab-letter" data-i18n="tab2">2. Mijn Brief</button>
+      <button class="tab-btn" data-tab="tab-schedule" data-i18n="tab3">3. Begunstigde &amp; Datum</button>
+      <button class="tab-btn" data-tab="tab-test" data-i18n="tab4">4. Testen</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="iosInstallBanner" class="ios-install-banner" style="display:none;">
+      <div class="ios-install-text">
+        <strong data-i18n="iosInstallBannerTitle">📱 Zet Lifesign-Watcher als app-icoontje op uw iPhone / iPad:</strong>
+        <span data-i18n="iosInstallBannerSteps">Tik in Safari op de Deel-knop (vierkantje met pijltje omhoog ⬆) en kies "Zet op beginscherm".</span>
+      </div>
+      <button type="button" id="btnDismissIosBanner" class="ios-install-close" aria-label="Close">&times;</button>
+    </div>
+
+    <!-- TAB 1: OVERZICHT & OK -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="card status-hero" id="statusHeroCard">
+        <div class="status-top">
+          <div>
+            <div class="status-badge" id="statusBadge">&#10004; Alles in orde</div>
+            <h2 id="statusHeadline">...</h2>
+            <p class="subtitle" id="statusSubtext" style="margin-bottom:6px;"></p>
+            <p class="form-hint" id="cloudConnectionStatus" style="font-weight:600;"></p>
+          </div>
+          <button class="checkin-big-btn" id="btnConfirmNow" data-i18n="btnConfirmMain">
+            &#10004; JA, ALLES GAAT GOED (Ik leef nog)
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="dashHowTitle">Hoe Lifesign-Watcher voor u waakt</h2>
+        <p class="subtitle" data-i18n="dashHowSub">
+          Zolang u één keer per maand op de groene knop klikt, gebeurt er helemaal niets en blijft uw brief 100% geheim.
+        </p>
+        <div class="grid-3">
+          <div class="step-box">
+            <span class="step-num" id="summaryStep0Badge">Elke Maand</span>
+            <h3 id="summaryScheduleTitle">...</h3>
+            <p class="form-hint" data-i18n="step0Desc">
+              U krijgt een vriendelijke pop-up (en herinneringsmail) met de vraag of alles goed met u gaat.
+            </p>
+          </div>
+          <div class="step-box">
+            <span class="step-num amber" id="summaryStage1Badge">...</span>
+            <h3 id="summaryStage1Title">...</h3>
+            <p class="form-hint" data-i18n="step1Desc">
+              Reageert u niet? Dan krijgt uw vertrouwenspersoon eerst een gewone e-mail (zónder kluiscodes).
+            </p>
+          </div>
+          <div class="step-box">
+            <span class="step-num danger" id="summaryStage2Badge">...</span>
+            <h3 data-i18n="step2Title">Stap 2: Uw Nalatenschapsbrief</h3>
+            <p class="form-hint" data-i18n="step2Desc">
+              Blijft een reactie uit, dan ontvangt uw begunstigde per e-mail uw beveiligde brief met al uw instructies.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-i18n="dashFolderCardTitle">&#128193; Uw persoonlijke opslagmap op dit toestel</h3>
+          <p class="form-hint" data-i18n="dashFolderCardHint">Een leesbare kopie van uw brief blijft altijd in deze eigen map bewaard:</p>
+          <div class="folder-path" id="dashFolderPath" style="margin:10px 0;">...</div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnDashOpenFolder" data-i18n="btnOpenFolderShort">&#128194; Open Map</button>
+            <button class="btn btn-secondary" data-goto-tab="tab-letter" data-i18n="btnEditLetterShort">&#9998; Mijn Brief Aanpassen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="dashBenCardTitle">&#128100; Uw Begunstigde (Vertrouwenspersoon)</h3>
+          <p class="form-hint" data-i18n="dashBenCardHint">Wie per e-mail verwittigd wordt als u niet meer reageert:</p>
+          <div style="margin:10px 0; font-size:15px;" id="dashBeneficiarySummary"></div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" data-goto-tab="tab-schedule" data-i18n="btnSetupBen">&#9881; Begunstigde Invullen</button>
+            <button class="btn btn-amber" data-goto-tab="tab-test" data-i18n="btnRunTestShort">&#9889; Veilig Testen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MIJN BRIEF -->
+    <section id="tab-letter" class="tab-panel">
+      <div class="card">
+        <h2 data-i18n="secFolderTitle">1. Waar op dit toestel bewaren we uw eigen kopie?</h2>
+        <p class="subtitle" data-i18n="secFolderSub">
+          Kies gerust een map op uw computer/gsm of in uw eigen Proton Drive of Google Drive.
+        </p>
+        <div class="folder-bar" style="margin-bottom:0;">
+          <div>
+            <strong data-i18n="lblCurrentFolder">Gekozen map:</strong>
+            <div class="folder-path" id="editorFolderPath">...</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnPickFolder" data-i18n="btnPickFolder">&#128193; Andere map kiezen...</button>
+            <button class="btn btn-secondary" id="btnOpenFolder" data-i18n="btnViewFiles">&#128194; Map openen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="secStage1Title">2. Eerste e-mail na 7 dagen: Welzijnscheck (zonder geheime codes)</h2>
+        <p class="subtitle" data-i18n="secStage1Sub">
+          Voor het geval u bijvoorbeeld in het ziekenhuis ligt. Deze eerste mail vraagt alleen om even contact met u op te nemen.
+        </p>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="stage1Editor" data-i18n="lblStage1Editor">Bericht voor de Welzijnscheck:</label>
+          <textarea id="stage1Editor" class="short-editor"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <h2 data-i18n="secStage2Title" style="margin-bottom:0;">3. Uw Nalatenschapsbrief (met al uw belangrijke gegevens)</h2>
+          <button class="btn btn-secondary" id="btnResetLangDefault" data-i18n="btnLoadLangTemplate" style="font-size:12.5px; padding:6px 12px;">
+            &#8634; Standaard voorbeeldbrief laden
+          </button>
+        </div>
+        <p class="subtitle" data-i18n="secStage2Sub">
+          Klik op de groene hulpknoppen hieronder om handige invul-stukjes aan uw brief toe te voegen.
+        </p>
+
+        <div class="template-chips">
+          <button class="chip-btn" data-template="kluis" data-i18n="chipVault">+ Kluis &amp; Waarden</button>
+          <button class="chip-btn" data-template="digitaal" data-i18n="chipDigital">+ Paswoorden &amp; USB-sticks</button>
+          <button class="chip-btn" data-template="huisdieren" data-i18n="chipPets">+ Huisdieren &amp; Huissleutel</button>
+          <button class="chip-btn" data-template="notaris" data-i18n="chipNotary">+ Notaris, Bank &amp; Uitvaart</button>
+          <button class="chip-btn" data-template="abonnementen" data-i18n="chipSubs">+ Abonnementen stopzetten</button>
+          <button class="chip-btn" data-template="afscheid" data-i18n="chipFarewell">+ Persoonlijk Afscheidswoord</button>
+        </div>
+
+        <div class="form-group">
+          <label for="stage2Editor" data-i18n="lblStage2Editor">Uw volledige brief voor uw begunstigde:</label>
+          <textarea id="stage2Editor" class="letter-editor"></textarea>
+        </div>
+
+        <div class="callout tip" style="margin-top:18px;">
+          <h3 data-i18n="unlockBoxTitle" style="margin-bottom:6px;">&#128273; Persoonlijke Ontsleutelcode</h3>
+          <p data-i18n="unlockBoxDesc" style="margin-bottom:12px;">
+            Uw brief wordt met deze code onleesbaar versleuteld vóór hij naar de Cloud-Wachter gaat. Schrijf deze code op een kaartje voor uw begunstigde:
+          </p>
+          <div class="form-group" style="max-width:380px;">
+            <label for="unlockCodeInput" data-i18n="lblUnlockCode">Uw persoonlijke ontsleutelcode:</label>
+            <input type="text" id="unlockCodeInput" class="unlock-code-input" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnGenerateCode" data-i18n="btnNewCode">&#128260; Nieuwe code maken</button>
+            <button class="btn btn-amber" id="btnShowUnlockCard" data-i18n="btnPrintCard">&#128424; Ontsleutelkaartje Tonen / Afdrukken</button>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:18px;">
+          <button class="btn btn-primary" id="btnSaveLetter" data-i18n="btnSaveLetter" style="padding:13px 22px; font-size:15.5px;">
+            &#128190; Mijn Brief Veilig Opslaan
+          </button>
+          <button class="btn btn-secondary" id="btnExportShare" data-i18n="btnExportAndroid" style="display:none;">
+            &#128228; Bewaar extra kopie op Android
+          </button>
+          <span id="saveLetterFeedback" class="form-hint" style="font-weight:700; color:var(--primary);"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BEGUNSTIGDE & DATUM -->
+    <section id="tab-schedule" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 data-i18n="benCardTitle">Wie mogen we per e-mail verwittigen?</h2>
+          <p class="subtitle" data-i18n="benCardSub">Vul het e-mailadres in van de persoon die uw zaken mag afhandelen wanneer u er niet meer bent.</p>
+
+          <div class="form-group">
+            <label for="beneficiaryName" data-i18n="lblBenName">Naam van uw begunstigde</label>
+            <input type="text" id="beneficiaryName" data-i18n-placeholder="phBenName" />
+          </div>
+          <div class="form-group">
+            <label for="beneficiaryEmail" data-i18n="lblBenEmail">E-mailadres van uw begunstigde *</label>
+            <input type="email" id="beneficiaryEmail" data-i18n-placeholder="phBenEmail" />
+          </div>
+          <div class="form-group">
+            <label for="beneficiaryCc" data-i18n="lblBenCc">Optioneel 2de e-mailadres (bv. notaris of tweede familielid)</label>
+            <input type="email" id="beneficiaryCc" data-i18n-placeholder="phBenCc" />
+          </div>
+          <div class="form-group">
+            <label for="beneficiaryLang" data-i18n="lblBenLang">In welke taal sturen we de e-mail naar uw begunstigde?</label>
+            <select id="beneficiaryLang">
+              <option value="same" data-i18n="optSameAsApp">Zelfde taal als deze app</option>
+              <option value="nl">Nederlands</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="schedCardTitle">Uw gegevens &amp; Maandelijks Tijdstip</h2>
+          <p class="subtitle" data-i18n="schedCardSub">Kies op welke dag van de maand u de controle-vraag wilt krijgen.</p>
+
+          <div class="form-group">
+            <label for="ownerName" data-i18n="lblOwnerName">Uw eigen naam</label>
+            <input type="text" id="ownerName" data-i18n-placeholder="phOwnerName" />
+          </div>
+          <div class="form-group">
+            <label for="ownerEmail" data-i18n="lblOwnerEmail">Uw eigen e-mailadres (voor uw herinnering &amp; testmails)</label>
+            <input type="email" id="ownerEmail" data-i18n-placeholder="phOwnerEmail" />
+          </div>
+
+          <div class="form-group">
+            <label for="checkInFrequency" data-i18n="lblFrequency">Hoe vaak wilt u de controle-vraag krijgen?</label>
+            <select id="checkInFrequency">
+              <option value="multiple_daily" data-i18n="freqMultiDaily">Meerdere keren per dag (2 of 3 vaste tijdstippen)</option>
+              <option value="daily" data-i18n="freqDaily">Elke dag (1 vast tijdstip)</option>
+              <option value="weekly" data-i18n="freqWeekly">Elke week (vaste weekdag &amp; tijdstip)</option>
+              <option value="monthly" data-i18n="freqMonthly" selected>Elke maand (vaste dag van de maand &amp; tijdstip)</option>
+            </select>
+          </div>
+
+          <div id="freqSingleRow" class="grid-2">
+            <div class="form-group" id="freqMonthlyBox">
+              <label for="checkInDay" data-i18n="lblCheckinDay">Dag van de maand (1 t/m 28)</label>
+              <input type="number" id="checkInDay" min="1" max="28" value="1" />
+            </div>
+
+            <div class="form-group" id="freqWeeklyBox" style="display:none;">
+              <label for="checkInWeekday" data-i18n="lblCheckinWeekday">Dag van de week</label>
+              <select id="checkInWeekday">
+                <option value="1" data-i18n="dayMon">Maandag</option>
+                <option value="2" data-i18n="dayTue">Dinsdag</option>
+                <option value="3" data-i18n="dayWed">Woensdag</option>
+                <option value="4" data-i18n="dayThu">Donderdag</option>
+                <option value="5" data-i18n="dayFri">Vrijdag</option>
+                <option value="6" data-i18n="daySat">Zaterdag</option>
+                <option value="0" data-i18n="daySun">Zondag</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="freqSingleTimeBox">
+              <label for="checkInTime" data-i18n="lblCheckinTime">Tijdstip van de melding</label>
+              <input type="time" id="checkInTime" value="10:00" />
+            </div>
+          </div>
+
+          <div id="freqMultiDailyBox" style="display:none; background:var(--surface-alt); border:1px solid var(--border); border-radius:11px; padding:14px; margin-bottom:15px;">
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:8px;">
+                <label for="dailyTime1" data-i18n="lblDailyTime1">1ste tijdstip (bv. ochtend)</label>
+                <input type="time" id="dailyTime1" value="09:00" />
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label for="dailyTime2" data-i18n="lblDailyTime2">2de tijdstip (bv. avond)</label>
+                <input type="time" id="dailyTime2" value="20:00" />
+              </div>
+            </div>
+            <label class="checkbox-row" style="margin:6px 0 8px;">
+              <input type="checkbox" id="enableDailyTime3" />
+              <span data-i18n="chkEnableTime3">Ook een 3de tijdstip per dag toevoegen (bv. middag)</span>
+            </label>
+            <div class="form-group" id="dailyTime3Group" style="display:none; max-width:220px; margin-bottom:0;">
+              <label for="dailyTime3" data-i18n="lblDailyTime3">3de tijdstip</label>
+              <input type="time" id="dailyTime3" value="14:00" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="enableStage1" checked />
+            <span>
+              <strong data-i18n="chkEnableStage1Title">Gebruik 2-staps veiligheid</strong><br />
+              <span class="form-hint" data-i18n="chkEnableStage1Hint">Beschermt u tegen vals alarm bij tijdelijke ziekenhuisopname.</span>
+            </span>
+          </label>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="stage1Days" data-i18n="lblStage1Days">Dagen wachten vóór Welzijnscheck</label>
+              <input type="number" id="stage1Days" min="1" max="60" value="7" />
+              <p class="form-hint" data-i18n="hintStage1Days">Standaard: 7 dagen.</p>
+            </div>
+            <div class="form-group" id="stage2DaysGroup">
+              <label for="stage2Days" data-i18n="lblStage2Days">Dagen wachten vóór Brief</label>
+              <input type="number" id="stage2Days" min="2" max="90" value="14" />
+              <p class="form-hint" data-i18n="hintStage2Days">Standaard: 14 dagen.</p>
+            </div>
+          </div>
+
+          <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:11px; padding:12px 14px; margin-bottom:16px;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="enableLowBatteryPopup" />
+              <span>
+                <strong data-i18n="chkLowBatteryTitle">&#128267; Optioneel: Toon ook deze grote OK-knop bij lage batterij</strong><br />
+                <span class="form-hint" data-i18n="chkLowBatteryHint">Handig zodat u nog snel op OK kunt klikken vóór uw telefoon of laptop uitvalt.</span>
+              </span>
+            </label>
+            <div class="form-group" id="lowBatteryThresholdGroup" style="display:none; margin-top:10px; margin-bottom:0; max-width:280px;">
+              <label for="lowBatteryThreshold" data-i18n="lblLowBatteryPct">Toon melding zodra batterij zakt tot of onder (%):</label>
+              <input type="number" id="lowBatteryThreshold" min="2" max="50" value="10" />
+              <p class="form-hint" data-i18n="hintLowBatteryPct">Bijvoorbeeld 10% of 5%.</p>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btnSaveSchedule" data-i18n="btnSaveSchedule" style="padding:13px 22px; font-size:15.5px;">
+            &#128190; Gegevens &amp; Tijdstip Opslaan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TESTEN -->
+    <section id="tab-test" class="tab-panel">
+      <div class="card">
+        <h2 data-i18n="testTitle">Veilig Uitproberen (Zonder een maand te wachten)</h2>
+        <p class="subtitle" data-i18n="testSub">
+          Probeer de pop-up en de e-mail hier gerust zelf uit, zodat u met een gerust hart weet hoe het werkt.
+        </p>
+
+        <div class="callout warn">
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="testSendToSelf" checked />
+            <span data-i18n="chkSafeTest">
+              Veilige testmodus: Stuur testmails alleen naar mijn eigen e-mailadres.
+            </span>
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <div class="step-box">
+            <span class="step-num" data-i18n="test1Badge">Proef 1</span>
+            <h3 data-i18n="test1Title">Bekijk de Maandelijkse Pop-up</h3>
+            <p class="form-hint" style="margin-bottom:14px;" data-i18n="test1Desc">
+              Laat nu meteen het maandelijkse controlescherm verschijnen.
+            </p>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnSimPopup" style="width:100%;" data-i18n="btnSimPopup">
+                &#128276; Toon Pop-up Nu
+              </button>
+              <button class="btn btn-amber" id="btnSimLowBatt" style="width:100%;" data-i18n="btnSimLowBatt">
+                &#128267; Test Lage-Batterij Pop-up (bv. 8%)
+              </button>
+            </div>
+          </div>
+
+          <div class="step-box">
+            <span class="step-num amber" data-i18n="test2Badge">Proef 2</span>
+            <h3 data-i18n="test2Title">Test Stap 1 (Welzijnscheck-mail)</h3>
+            <p class="form-hint" style="margin-bottom:14px;" data-i18n="test2Desc">
+              Bekijk het voorbeeld of stuur een echte testmail van de 7-dagen welzijnscheck.
+            </p>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btnPreviewStage1" style="width:100%;" data-i18n="btnPreview1">
+                &#128065; Voorbeeld bekijken
+              </button>
+              <button class="btn btn-amber" id="btnSendTestStage1" style="width:100%;" data-i18n="btnSendTest1">
+                &#9993; Stuur Testmail (Stap 1)
+              </button>
+            </div>
+          </div>
+
+          <div class="step-box">
+            <span class="step-num danger" data-i18n="test3Badge">Proef 3</span>
+            <h3 data-i18n="test3Title">Test Stap 2 (Beveiligde Brief)</h3>
+            <p class="form-hint" style="margin-bottom:14px;" data-i18n="test3Desc">
+              Stuurt een testmail met uw versleutelde brief als bijlage.
+            </p>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btnPreviewStage2" style="width:100%;" data-i18n="btnPreview2">
+                &#128065; Lees Brief uit Map
+              </button>
+              <button class="btn btn-danger" id="btnSendTestStage2" style="width:100%;" data-i18n="btnSendTest2">
+                &#128233; Stuur Testmail (Brief)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="testResultArea" style="display:none; margin-top:18px;">
+          <h3 id="testResultTitle" data-i18n="lblTestResult">Voorbeeld / Resultaat:</h3>
+          <div class="preview-box" id="testResultBox"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DISCRETE ONDERBALK VOOR CLOUD-WACHTER ADRES & 2DE TOESTEL KOPPELEN -->
+  <footer class="admin-footer no-print">
+    <details class="admin-details">
+      <summary data-i18n="adminSummary">&#9881; Cloud-Wachter verbinding &amp; Koppeling tweede toestel (Mac &harr; Android)</summary>
+      <div style="margin-top:14px;">
+        <p class="form-hint" style="margin-bottom:12px;" data-i18n="adminDesc">
+          Zodra het adres van de Cloud-Wachter hier staat ingevuld, werkt alles automatisch op de achtergrond — ook als uw gsm plat is.
+        </p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="cloudServerUrl" data-i18n="lblCloudServerUrl">Cloud-Wachter webadres:</label>
+            <input type="text" id="cloudServerUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="form-group">
+            <label for="devicePairCode" data-i18n="lblPairCode">Koppelcode (Mac &harr; Android):</label>
+            <input type="text" id="devicePairCode" />
+            <p class="form-hint" data-i18n="hintPairCode"></p>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnSaveAdmin" data-i18n="btnSaveAdmin">Verbinding Opslaan &amp; Synchroniseren</button>
+      </div>
+    </details>
+  </footer>
+
+  <!-- REUZE OVER-THE-SCREEN CHECK-IN POP-UP (Speciaal ontworpen met zeer grote OK-knop) -->
+  <div class="giant-checkin-backdrop" id="checkinModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="giant-checkin-screen">
+      <div class="giant-checkin-header">
+        <div class="giant-battery-pill" id="modalBatteryPill">&#128267; 8%</div>
+        <h2 id="modalTitle" data-i18n="modalTitle">Lifesign-Watcher Controle</h2>
+        <p id="modalDescription" data-i18n="modalDesc">
+          Gaat alles goed met u? Klik op de grote groene knop hieronder.
+        </p>
+      </div>
+
+      <button class="giant-ok-btn" id="btnModalConfirmOk" type="button">
+        <span class="giant-ok-check" aria-hidden="true">&#10004;</span>
+        <span class="giant-ok-main-label" data-i18n="giantOkMain">JA, ALLES IS OK</span>
+        <span class="giant-ok-sub-label" data-i18n="giantOkSub">Klik op deze grote groene knop (Ik leef nog)</span>
+      </button>
+
+      <button class="giant-snooze-btn" id="btnModalSnooze" type="button" data-i18n="btnModalSnooze">
+        Herinner mij straks opnieuw
+      </button>
+    </div>
+  </div>
+
+  <!-- PRINTBARE PERSOONLIJKE ONTSLEUTELKAART MODAL -->
+  <div class="modal-backdrop" id="unlockCardModal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:600px;">
+      <div class="unlock-card-sheet">
+        <h2 style="color:var(--primary); font-size:19px; margin-bottom:10px;" data-i18n="cardPrintTitle">
+          PERSOONLIJKE LIFESIGN-WATCHER ONTSLEUTELKAART
+        </h2>
+        <p style="font-size:14px; margin-bottom:14px;" data-i18n="cardPrintIntro"></p>
+        <p style="font-size:14.5px; margin-bottom:4px; color:var(--text);">
+          <strong data-i18n="cardPrintOwner">Van:</strong> <span id="cardOwnerVal">-</span>
+        </p>
+        <p style="font-size:14.5px; margin-bottom:14px; color:var(--text);">
+          <strong data-i18n="cardPrintBen">Voor begunstigde:</strong> <span id="cardBenVal">-</span>
+        </p>
+        <p style="font-size:13.5px; font-weight:700; margin-bottom:4px; color:var(--text);" data-i18n="cardPrintCodeLbl">
+          Persoonlijke Ontsleutelcode:
+        </p>
+        <div class="unlock-card-code" id="cardCodeVal">...</div>
+        <p style="font-size:13.5px; margin-bottom:0; color:var(--text-muted);" data-i18n="cardPrintHow"></p>
+      </div>
+      <div class="btn-row no-print" style="justify-content:center;">
+        <button class="btn btn-primary" id="btnPrintCardNow" data-i18n="btnPrintNow">&#128424; Afdrukken / Bewaren als PDF</button>
+        <button class="btn btn-secondary" id="btnCloseCardModal" data-i18n="btnCloseCard">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOORBEELD BRIEF POP-UP MODAL (zodat het voorbeeld altijd direct midden in beeld verschijnt!) -->
+  <div class="modal-backdrop" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-card" style="max-width:680px; text-align:left; padding:26px;">
+      <h2 id="previewModalTitle" style="color:var(--primary); font-size:20px; margin-bottom:10px;">Voorbeeld</h2>
+      <div class="preview-box" id="previewModalContent" style="max-height:58vh; margin-top:0; margin-bottom:16px; background:#F8FBFA; border-style:solid;"></div>
+      <button class="btn btn-primary" id="btnClosePreviewModal" style="width:100%;" data-i18n="btnClosePreview">Voorbeeld Sluiten</button>
+    </div>
+  </div>
+
+  <!-- OVER / ABOUT LIFESIGN-WATCHER MODAL -->
+  <div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalHeading">
+    <div class="modal-card" style="max-width:460px; padding:28px 26px;">
+      <div class="modal-icon" style="width:60px; height:60px; font-size:30px; margin-bottom:12px;">&#128154;</div>
+      <h2 id="aboutModalHeading" style="margin-bottom:4px;">Lifesign-Watcher</h2>
+      <div class="status-badge" id="aboutVersionBadge" style="margin-bottom:14px;">Versie v1.0</div>
+      <p id="aboutModalDesc" data-i18n="aboutDesc" style="font-size:14.5px; line-height:1.6; margin-bottom:14px;"></p>
+      <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:11px; padding:13px 15px; margin-bottom:18px;">
+        <div style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:8px;" data-i18n="aboutPrivacyBadge"></div>
+        <div style="font-size:13px; color:var(--text-muted);" data-i18n="aboutCreatedBy"></div>
+        <div style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px;">Steven Verdood</div>
+        <div style="font-size:12.5px; color:var(--text-muted);" id="aboutCopyrightLine"></div>
+      </div>
+      <button class="btn btn-primary" id="btnCloseAbout" style="width:100%;" data-i18n="btnAboutClose">Sluiten</button>
+    </div>
+  </div>
+
+  <!-- TOAST MELDING -->
+  <div class="toast" id="toastBox"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,680 @@
+/**
+ * @OnlyCurrentDoc
+ * ============================================================================
+ * LIFESIGN-WATCHER — CENTRALE ZERO-KNOWLEDGE CLOUD-WACHTER (v1.3 — Zonder DriveApp!)
+ * ============================================================================
+ * Speciaal ontworpen om GEEN volledige Google Drive-rechten (DriveApp) nodig
+ * te hebben, zodat Google dit script ook op nieuwe gratis Gmail-accounts
+ * probleemloos toestaat!
+ *
+ * NIEUW IN v1.3:
+ * - Directe groene knop in de Stap-2 e-mail ("Dossier Openen in Browser") die
+ *   met 1 klik werkt op Mac, Windows, Android, iPhone en iPad (100% Zero-Knowledge:
+ *   ontsleuteling gebeurt lokaal in de browser van de begunstigde!).
+ * - Duidelijke uitleg bij de bijlage LifeSign_Dossier.html dat men NIET op
+ *   "Voorvertoning" in de mail moet klikken, maar op Downloaden + Dubbelklikken.
+ * ============================================================================
+ */
+
+const TABBLAD_NAAM = 'LifeSign_Kluizen';
+const AFZENDER_NAAM = 'Lifesign-Watcher';
+const CHUNK_GROOTTE = 40000; // Veilig onder de 50.000 tekens per cel in Google Sheets
+
+const MAIL_I18N = {
+  nl: {
+    remSubj: 'Lifesign-Watcher Herinnering: Bevestig dat alles goed gaat (nog {days} dagen)',
+    remTitle: 'Lifesign-Watcher Controle',
+    remText: 'Beste {owner}, uw controle staat open. Klik op de groene knop hieronder om te bevestigen dat alles goed met u gaat (anders wordt over {days} dagen uw contactpersoon {ben} verwittigd).',
+    remBtn: '✔ JA, ALLES IS OK (Nu bevestigen)',
+    okTitle: '✔ Lifesign-Watcher Bevestigd!',
+    okText: 'Fijn dat alles goed met u gaat! Er wordt géén e-mail naar uw begunstigde gestuurd. Uw volgende controle is op: ',
+    testPrefix: '[PROEFRUN / TEST] ',
+    s1Subj: 'Dringende welzijnscheck betreffende {owner}',
+    s2Subj: 'Belangrijk persoonlijk dossier van {owner} (Lifesign-Watcher)',
+    s2IntroLead:
+      '<p>Beste <strong>{ben}</strong>,</p>' +
+      '<p>U ontvangt deze automatische e-mail omdat <strong>{owner}</strong> u heeft aangeduid als vertrouwenspersoon (begunstigde) in <strong>Lifesign-Watcher</strong> en zijn/haar controle niet meer heeft bevestigd.</p>' +
+      '<p>Het persoonlijke dossier van {owner} is voor de veiligheid versleuteld. U kunt het op <strong>twee manieren</strong> openen met de persoonlijke ontsleutelcode die {owner} voor u heeft bewaard (op een kaartje, in een envelop of in de woning):</p>',
+    s2M1Title: '1. Makkelijkste manier (1 klik — werkt op computer, gsm én iPad):',
+    s2M1Btn: '🔓 Klik hier om het dossier in uw browser te openen',
+    s2M1Sub: 'Er opent een veilig scherm in uw internetbrowser waar u de persoonlijke ontsleutelcode invult.',
+    s2M2Title: '2. Reservekopie via het bijgevoegde bestand (LifeSign_Dossier.html):',
+    s2M2Warn:
+      '<strong>⚠️ Belangrijk bij de bijlage:</strong> Klik in uw mailprogramma <u>niet</u> rechtstreeks op de bijlage ("Voorvertoning"), want mailprogramma’s blokkeren daar het invulvakje en tonen dan enkel onleesbare beveiligingscode.<br>' +
+      'Klik bij de bijlage <code>LifeSign_Dossier.html</code> eerst op <strong>Downloaden / Opslaan (⬇)</strong> en <strong>dubbelklik</strong> daarna op het gedownloade bestand in uw map <em>Downloads</em>.',
+    s2IntroTxt:
+      'Beste {ben},\n\nU ontvangt deze e-mail omdat {owner} u heeft aangeduid als begunstigde in Lifesign-Watcher en zijn/haar controle niet meer heeft bevestigd.\n\nMANIER 1 (Aanbevolen - open direct in uw browser):\n{openUrl}\n\nMANIER 2 (Via de bijlage LifeSign_Dossier.html):\nBELANGRIJK: Klik NIET op "Voorvertoning" in uw mailprogramma (dan ziet u enkel onleesbare code), maar klik op DOWNLOADEN / OPSLAAN en dubbelklik daarna op het gedownloade bestand LifeSign_Dossier.html in uw map Downloads.\n\nVul daarna de persoonlijke ontsleutelcode in die {owner} voor u heeft bewaard.',
+    dossierInvalid: 'Ongeldige of verlopen dossier-link. Gebruik het bijgevoegde bestand LifeSign_Dossier.html uit uw e-mail (eerst downloaden en dan dubbelklikken).'
+  },
+  fr: {
+    remSubj: 'Rappel Lifesign-Watcher : Confirmez que tout va bien ({days} jours restants)',
+    remTitle: 'Contrôle Lifesign-Watcher',
+    remText: 'Bonjour {owner}, votre contrôle est ouvert. Cliquez sur le bouton vert ci-dessous pour confirmer que tout va bien (sans réponse sous {days} jours, {ben} sera prévenu(e)).',
+    remBtn: '✔ OUI, TOUT VA BIEN (Confirmer maintenant)',
+    okTitle: '✔ Lifesign-Watcher Confirmé !',
+    okText: 'Heureux que tout aille bien ! Aucun e-mail ne sera envoyé à votre bénéficiaire. Prochain contrôle : ',
+    testPrefix: '[ESSAI / TEST] ',
+    s1Subj: 'Vérification urgente de bien-être concernant {owner}',
+    s2Subj: 'Dossier personnel important de {owner} (Lifesign-Watcher)',
+    s2IntroLead:
+      '<p>Bonjour <strong>{ben}</strong>,</p>' +
+      '<p>Vous recevez cet e-mail automatique car <strong>{owner}</strong> vous a désigné(e) comme personne de confiance dans <strong>Lifesign-Watcher</strong> et n’a plus confirmé son contrôle.</p>' +
+      '<p>Le dossier personnel de {owner} est chiffré par sécurité. Vous pouvez l’ouvrir de <strong>deux façons</strong> avec le code personnel de déverrouillage laissé par {owner} :</p>',
+    s2M1Title: '1. Méthode la plus simple (en 1 clic — sur ordinateur, téléphone ou tablette) :',
+    s2M1Btn: '🔓 Cliquez ici pour ouvrir le dossier dans votre navigateur',
+    s2M1Sub: 'Une page sécurisée s’ouvrira dans votre navigateur Internet pour saisir le code personnel.',
+    s2M2Title: '2. Copie de secours en pièce jointe (LifeSign_Dossier.html) :',
+    s2M2Warn:
+      '<strong>⚠️ Important pour la pièce jointe :</strong> Ne cliquez <u>pas</u> directement sur l’aperçu dans votre messagerie (les messageries bloquent le champ de saisie et affichent du texte illisible).<br>' +
+      'Cliquez d’abord sur <strong>Télécharger / Enregistrer (⬇)</strong> sur le fichier <code>LifeSign_Dossier.html</code>, puis <strong>double-cliquez</strong> sur le fichier téléchargé dans votre dossier <em>Téléchargements</em>.',
+    s2IntroTxt:
+      'Bonjour {ben},\n\nVous recevez cet e-mail car {owner} vous a désigné(e) comme bénéficiaire dans Lifesign-Watcher.\n\nMÉTHODE 1 (Recommandée - ouvrir directement dans le navigateur) :\n{openUrl}\n\nMÉTHODE 2 (Pièce jointe LifeSign_Dossier.html) :\nIMPORTANT : Ne cliquez PAS sur l’aperçu dans votre messagerie (texte illisible), mais cliquez sur TÉLÉCHARGER puis double-cliquez sur le fichier téléchargé.\n\nSaisissez ensuite le code personnel laissé par {owner}.',
+    dossierInvalid: 'Lien de dossier invalide. Veuillez télécharger la pièce jointe LifeSign_Dossier.html depuis l’e-mail puis double-cliquer dessus.'
+  },
+  de: {
+    remSubj: 'Lifesign-Watcher Erinnerung: Bitte bestätigen Sie, dass alles OK ist (noch {days} Tage)',
+    remTitle: 'Lifesign-Watcher Kontrolle',
+    remText: 'Hallo {owner}, Ihre Kontrolle ist offen. Klicken Sie unten auf den grünen Knopf, um zu bestätigen, dass alles in Ordnung ist (andernfalls wird in {days} Tagen {ben} benachrichtigt).',
+    remBtn: '✔ JA, ALLES IST OK (Jetzt bestätigen)',
+    okTitle: '✔ Lifesign-Watcher Bestätigt!',
+    okText: 'Schön, dass alles in Ordnung ist! Es wird keine Nachricht an Ihren Begünstigten gesendet. Nächster Termin: ',
+    testPrefix: '[TESTLAUF] ',
+    s1Subj: 'Dringender Wohlfühl-Check bezüglich {owner}',
+    s2Subj: 'Wichtiges persönliches Dossier von {owner} (Lifesign-Watcher)',
+    s2IntroLead:
+      '<p>Hallo <strong>{ben}</strong>,</p>' +
+      '<p>Sie erhalten diese automatische E-Mail, weil <strong>{owner}</strong> Sie in <strong>Lifesign-Watcher</strong> als Vertrauensperson hinterlegt hat und die Bestätigung ausgeblieben ist.</p>' +
+      '<p>Das persönliche Dossier von {owner} ist sicher verschlüsselt. Sie können es auf <strong>zwei Arten</strong> mit dem persönlichen Entschlüsselungscode von {owner} öffnen:</p>',
+    s2M1Title: '1. Einfachste Methode (1 Klick — funktioniert auf Computer, Smartphone & Tablet):',
+    s2M1Btn: '🔓 Hier klicken, um das Dossier im Browser zu öffnen',
+    s2M1Sub: 'Es öffnet sich eine sichere Seite in Ihrem Browser, auf der Sie den Entschlüsselungscode eingeben können.',
+    s2M2Title: '2. Sicherheitskopie im Anhang (LifeSign_Dossier.html):',
+    s2M2Warn:
+      '<strong>⚠️ Wichtig zum Anhang:</strong> Klicken Sie in Ihrem E-Mail-Programm <u>nicht</u> direkt auf die Dateivorschau (E-Mail-Programme blockieren dort das Eingabefeld und zeigen nur unleserlichen Sicherheitscode).<br>' +
+      'Klicken Sie beim Anhang <code>LifeSign_Dossier.html</code> zuerst auf <strong>Herunterladen / Speichern (⬇)</strong> und <strong>doppelklicken</strong> Sie danach auf die heruntergeladene Datei in Ihrem Ordner <em>Downloads</em>.',
+    s2IntroTxt:
+      'Hallo {ben},\n\nSie erhalten diese E-Mail, weil {owner} Sie in Lifesign-Watcher als Begünstigten eingetragen hat.\n\nMETHODE 1 (Empfohlen - direkt im Browser öffnen):\n{openUrl}\n\nMETHODE 2 (Anhang LifeSign_Dossier.html):\nWICHTIG: Öffnen Sie den Anhang NICHT in der E-Mail-Vorschau (unleserlicher Code), sondern klicken Sie auf HERUNTERLADEN und doppelklicken Sie danach auf die Datei in Ihrem Ordner Downloads.\n\nGeben Sie anschließend den persönlichen Code von {owner} ein.',
+    dossierInvalid: 'Ungültiger Dossier-Link. Bitte laden Sie den Anhang LifeSign_Dossier.html aus Ihrer E-Mail herunter und doppelklicken Sie darauf.'
+  },
+  en: {
+    remSubj: 'Lifesign-Watcher Reminder: Confirm everything is OK ({days} days remaining)',
+    remTitle: 'Lifesign-Watcher Check-in',
+    remText: 'Hello {owner}, your check-in is due. Click the green button below to confirm everything is fine (otherwise {ben} will be notified in {days} days).',
+    remBtn: '✔ YES, EVERYTHING IS OK (Confirm now)',
+    okTitle: '✔ Lifesign-Watcher Confirmed!',
+    okText: 'Glad everything is fine! No email will be sent to your beneficiary. Next check-in date: ',
+    testPrefix: '[TEST RUN] ',
+    s1Subj: 'Urgent Wellness Check regarding {owner}',
+    s2Subj: 'Important Personal Dossier from {owner} (Lifesign-Watcher)',
+    s2IntroLead:
+      '<p>Dear <strong>{ben}</strong>,</p>' +
+      '<p>You are receiving this automated email because <strong>{owner}</strong> designated you as their trusted beneficiary in <strong>Lifesign-Watcher</strong> and has no longer confirmed their check-in.</p>' +
+      '<p>The personal dossier of {owner} is encrypted for security. You can open it in <strong>two ways</strong> using the personal unlock code that {owner} left for you:</p>',
+    s2M1Title: '1. Easiest way (1 click — works on computer, phone, and tablet):',
+    s2M1Btn: '🔓 Click here to open the dossier in your browser',
+    s2M1Sub: 'A secure screen will open in your web browser where you can enter the personal unlock code.',
+    s2M2Title: '2. Backup copy attached to this email (LifeSign_Dossier.html):',
+    s2M2Warn:
+      '<strong>⚠️ Important regarding the attachment:</strong> Do <u>not</u> click the attachment preview directly inside your email app (email apps block the unlock box and display unreadable raw code).<br>' +
+      'First click <strong>Download / Save (⬇)</strong> on <code>LifeSign_Dossier.html</code>, and then <strong>double-click</strong> the downloaded file in your <em>Downloads</em> folder.',
+    s2IntroTxt:
+      'Dear {ben},\n\nYou are receiving this email because {owner} designated you as their beneficiary in Lifesign-Watcher.\n\nOPTION 1 (Recommended - open directly in your browser):\n{openUrl}\n\nOPTION 2 (Attached file LifeSign_Dossier.html):\nIMPORTANT: Do NOT open the attachment inside your email preview (it will only show raw encrypted code). First click DOWNLOAD / SAVE and then double-click the downloaded file in your Downloads folder.\n\nThen enter the personal unlock code left by {owner}.',
+    dossierInvalid: 'Invalid dossier link. Please download the attached LifeSign_Dossier.html file from your email and double-click it.'
+  },
+  es: {
+    remSubj: 'Recordatorio Lifesign-Watcher: Confirme que todo está bien (quedan {days} días)',
+    remTitle: 'Control Lifesign-Watcher',
+    remText: 'Hola {owner}, su control está pendiente. Pulse el botón verde abajo para confirmar que se encuentra bien (de lo contrario se avisará a {ben} en {days} días).',
+    remBtn: '✔ SÍ, TODO ESTÁ BIEN (Confirmar ahora)',
+    okTitle: '✔ ¡Lifesign-Watcher Confirmado!',
+    okText: '¡Nos alegra que todo vaya bien! No se enviará ningún correo a su beneficiario. Próxima fecha: ',
+    testPrefix: '[PRUEBA] ',
+    s1Subj: 'Comprobación urgente de bienestar sobre {owner}',
+    s2Subj: 'Dossier personal importante de {owner} (Lifesign-Watcher)',
+    s2IntroLead:
+      '<p>Hola <strong>{ben}</strong>,</p>' +
+      '<p>Recibe este correo automático porque <strong>{owner}</strong> le designó como persona de confianza en <strong>Lifesign-Watcher</strong> y ya no ha confirmado su control.</p>' +
+      '<p>El dossier personal de {owner} está cifrado por seguridad. Puede abrirlo de <strong>dos maneras</strong> con el código personal de desbloqueo que {owner} dejó para usted:</p>',
+    s2M1Title: '1. Forma más sencilla (1 clic — funciona en ordenador, móvil y tableta):',
+    s2M1Btn: '🔓 Pulse aquí para abrir el dossier en su navegador',
+    s2M1Sub: 'Se abrirá una página segura en su navegador donde podrá introducir el código personal de desbloqueo.',
+    s2M2Title: '2. Copia de respaldo adjunta en este correo (LifeSign_Dossier.html):',
+    s2M2Warn:
+      '<strong>⚠️ Importante sobre el archivo adjunto:</strong> <u>No</u> abra la vista previa directamente dentro de su correo (los programas de correo bloquean la casilla de código y muestran texto ilegible).<br>' +
+      'Pulse primero en <strong>Descargar / Guardar (⬇)</strong> en el archivo <code>LifeSign_Dossier.html</code> y después haga <strong>doble clic</strong> en el archivo descargado en su carpeta <em>Descargas</em>.',
+    s2IntroTxt:
+      'Hola {ben},\n\nRecibe este correo porque {owner} le designó como beneficiario en Lifesign-Watcher.\n\nOPCIÓN 1 (Recomendada - abrir directamente en su navegador):\n{openUrl}\n\nOPCIÓN 2 (Archivo adjunto LifeSign_Dossier.html):\nIMPORTANTE: NO abra la vista previa en su correo (verá texto ilegible). Primero DESCARGUE el archivo y luego haga doble clic sobre él en su carpeta Descargas.\n\nDespués introduzca el código personal dejado por {owner}.',
+    dossierInvalid: 'Enlace no válido. Descargue el archivo adjunto LifeSign_Dossier.html de su correo y haga doble clic en él.'
+  }
+};
+
+/**
+ * VOER DEZE FUNCTIE EENMALIG UIT (klik bovenaan op "Uitvoeren" bij startCentraleWachter)
+ */
+function startCentraleWachter() {
+  const sheet = getOrCreateSheet_();
+
+  const triggers = ScriptApp.getProjectTriggers();
+  for (let i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'dagelijkseControleAlleGebruikers') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+
+  ScriptApp.newTrigger('dagelijkseControleAlleGebruikers')
+    .timeBased()
+    .everyDays(1)
+    .atHour(9)
+    .create();
+
+  const quota = MailApp.getRemainingDailyQuota();
+  Logger.log('Lifesign-Watcher Centrale Cloud-Wachter is ACTIEF op tabblad "' + sheet.getName() + '"! Dagelijks mailquota: ' + quota);
+}
+
+/**
+ * Dagelijkse automatische controle over alle rijen in de spreadsheet
+ */
+function dagelijkseControleAlleGebruikers() {
+  const sheet = getOrCreateSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const lastCol = Math.max(sheet.getLastColumn(), 4);
+  const data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  const now = new Date();
+  let serviceUrl = '';
+  try { serviceUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
+
+  for (let r = 0; r < data.length; r++) {
+    const row = data[r];
+    const vaultId = String(row[0] || '');
+    const rawJson = String(row[1] || '');
+    if (!vaultId || !rawJson) continue;
+
+    let vault;
+    try { vault = JSON.parse(rawJson); } catch (_) { continue; }
+
+    const webUrl = String(vault.webAppUrl || serviceUrl || '').trim();
+    const due = new Date(vault.status && vault.status.nextDueDate);
+    if (isNaN(due.getTime()) || now.getTime() < due.getTime()) continue;
+
+    const daysOverdue = Math.floor((now.getTime() - due.getTime()) / (1000 * 3600 * 24));
+    let changed = false;
+
+    if ((daysOverdue === 0 || daysOverdue === 3 || daysOverdue === 5) && vault.status.lastOwnerReminderDay !== daysOverdue) {
+      try {
+        stuurEigenaarHerinnering_(vault, daysOverdue, webUrl);
+        vault.status.lastOwnerReminderDay = daysOverdue;
+        changed = true;
+      } catch (e) {
+        Logger.log('Herinnering fout (' + vaultId + '): ' + e.message);
+      }
+    }
+
+    const stage1Days = Number(vault.stage1Days) || 7;
+    const stage2Days = Number(vault.stage2Days) || 14;
+
+    if (vault.enableStage1 !== false && daysOverdue >= stage1Days && !vault.status.stage1Sent) {
+      try {
+        verstuurStap1_(vault, false, false);
+        vault.status.stage1Sent = true;
+        changed = true;
+      } catch (e) {
+        Logger.log('Stap 1 fout (' + vaultId + '): ' + e.message);
+      }
+    }
+
+    const effStage2 = vault.enableStage1 !== false ? stage2Days : stage1Days;
+    if (daysOverdue >= effStage2 && !vault.status.stage2Sent) {
+      try {
+        if (!vault.dossierToken) {
+          vault.dossierToken = makeDossierToken_();
+          changed = true;
+        }
+        const encryptedHtml = joinChunks_(row.slice(3));
+        verstuurStap2_(vault, encryptedHtml, false, false, webUrl);
+        vault.status.stage2Sent = true;
+        changed = true;
+      } catch (e) {
+        Logger.log('Stap 2 fout (' + vaultId + '): ' + e.message);
+      }
+    }
+
+    if (changed) {
+      sheet.getRange(r + 2, 2).setValue(JSON.stringify(vault));
+      sheet.getRange(r + 2, 3).setValue(new Date().toISOString());
+    }
+  }
+}
+
+/**
+ * Browser-weergave:
+ * 1) 1-klik OK-bevestiging vanuit herinneringsmail (?action=confirm)
+ * 2) 1-klik Zero-Knowledge Dossier-ontsleutelscherm vanuit Stap-2 mail (?action=dossier)
+ */
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+
+  // 1-klik Zero-Knowledge Dossier openen in browser (ontsleuteling gebeurt 100% lokaal in browser!)
+  if (params.action === 'dossier' && params.vault && params.dtoken) {
+    const sheet = getOrCreateSheet_();
+    const safeId = sanitizeId_(params.vault);
+    const found = findVaultRow_(sheet, safeId);
+    const bLang = (found && found.vault && MAIL_I18N[found.vault.beneficiaryLang])
+      ? found.vault.beneficiaryLang
+      : ((found && found.vault && MAIL_I18N[found.vault.ownerLang]) ? found.vault.ownerLang : 'nl');
+    const L = MAIL_I18N[bLang] || MAIL_I18N.nl;
+
+    if (!found || !found.vault || !found.vault.dossierToken || found.vault.dossierToken !== params.dtoken || !found.encryptedHtml) {
+      return HtmlService.createHtmlOutput(
+        '<div style="font-family:sans-serif;max-width:540px;margin:40px auto;padding:28px;border-radius:14px;background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;">' +
+        '<h3>Lifesign-Watcher</h3><p>' + L.dossierInvalid + '</p></div>'
+      ).setTitle('Lifesign-Watcher').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    }
+
+    return HtmlService.createHtmlOutput(found.encryptedHtml)
+      .setTitle('Lifesign-Watcher — Dossier')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  // 1-klik Levensteken bevestiging door eigenaar
+  if (params.action === 'confirm' && params.vault && params.token) {
+    const sheet = getOrCreateSheet_();
+    const safeId = sanitizeId_(params.vault);
+    const found = findVaultRow_(sheet, safeId);
+    if (!found) {
+      return HtmlService.createHtmlOutput('<h3>Kluis niet gevonden / Vault not found.</h3>');
+    }
+    const vault = found.vault;
+    if (vault.confirmToken !== params.token) {
+      return HtmlService.createHtmlOutput('<h3>Ongeldige link / Invalid confirmation link.</h3>');
+    }
+
+    const now = new Date();
+    const nextDue = computeNextMonthDue_(now, vault.checkInDay, vault.checkInTime, vault);
+    vault.status = {
+      lastCheckIn: now.toISOString(),
+      lastCheckInSource: 'E-mail 1-klik bevestiging',
+      nextDueDate: nextDue.toISOString(),
+      stage1Sent: false,
+      stage2Sent: false,
+      lastOwnerReminderDay: -1
+    };
+    sheet.getRange(found.rowIndex, 2).setValue(JSON.stringify(vault));
+    sheet.getRange(found.rowIndex, 3).setValue(now.toISOString());
+
+    const L = MAIL_I18N[vault.ownerLang] || MAIL_I18N.nl;
+    return HtmlService.createHtmlOutput(
+      '<div style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:30px;border-radius:16px;background:#ffffff;border-top:6px solid #10856a;box-shadow:0 6px 20px rgba(0,0,0,0.08);text-align:center;">' +
+      '<h1 style="color:#10856a;">' + L.okTitle + '</h1>' +
+      '<p style="font-size:16px;color:#1a2421;line-height:1.6;">' + L.okText + '<strong>' + nextDue.toISOString().slice(0, 10) + '</strong></p>' +
+      '</div>'
+    ).setTitle('Lifesign-Watcher').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  return HtmlService.createHtmlOutput(
+    '<div style="font-family:sans-serif;max-width:540px;margin:40px auto;padding:28px;border-radius:14px;background:#ecfdf5;border:2px solid #10856a;text-align:center;">' +
+    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v1.3) is actief!</h2>' +
+    '<p style="color:#1f2937;">Plak deze Web-app URL onderaan in uw Lifesign-Watcher app bij <em>Cloud-Wachter verbinding</em>.</p>' +
+    '</div>'
+  ).setTitle('Lifesign-Watcher Cloud-Wachter').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * Ontvangt versleutelde synchronisatie, OK-klikken en testmails vanuit de Lifesign-Watcher Mac & Android apps
+ */
+function doPost(e) {
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = body.action || '';
+    const rawVaultId = String(body.vaultId || '');
+    const authKey = String(body.authKey || '');
+
+    if (!rawVaultId || !authKey || rawVaultId.length < 8) {
+      return jsonOut_({ ok: false, error: 'Missing vaultId or authKey' });
+    }
+
+    const safeId = sanitizeId_(rawVaultId);
+    const incomingHash = sha256Hex_(authKey);
+    const sheet = getOrCreateSheet_();
+    const found = findVaultRow_(sheet, safeId);
+
+    if (found && found.vault.authKeyHash !== incomingHash) {
+      return jsonOut_({ ok: false, error: 'Unauthorized vault key' });
+    }
+
+    let serviceUrl = '';
+    try { serviceUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
+
+    if (action === 'sync') {
+      const existing = found ? found.vault : null;
+      const confirmToken = (existing && existing.confirmToken) || Utilities.getUuid();
+      const dossierToken = (existing && existing.dossierToken) || makeDossierToken_();
+      const webAppUrl = String(body.webAppUrl || (existing && existing.webAppUrl) || serviceUrl || '').trim().slice(0, 300);
+      const nowIso = new Date().toISOString();
+      const record = {
+        vaultId: safeId,
+        authKeyHash: incomingHash,
+        confirmToken: confirmToken,
+        dossierToken: dossierToken,
+        webAppUrl: webAppUrl,
+        updatedAt: nowIso,
+        ownerName: String(body.ownerName || '').slice(0, 120),
+        ownerEmail: String(body.ownerEmail || '').slice(0, 160),
+        ownerLang: String(body.ownerLang || 'nl').slice(0, 5),
+        beneficiaryName: String(body.beneficiaryName || '').slice(0, 120),
+        beneficiaryEmail: String(body.beneficiaryEmail || '').slice(0, 160),
+        beneficiaryCc: String(body.beneficiaryCc || '').slice(0, 160),
+        beneficiaryLang: String(body.beneficiaryLang || 'nl').slice(0, 5),
+        checkInFrequency: String(body.checkInFrequency || 'monthly').slice(0, 20),
+        checkInWeekday: Number(body.checkInWeekday !== undefined ? body.checkInWeekday : 1),
+        checkInDay: Number(body.checkInDay) || 1,
+        checkInTime: String(body.checkInTime || '10:00').slice(0, 8),
+        dailyTime1: String(body.dailyTime1 || '09:00').slice(0, 8),
+        dailyTime2: String(body.dailyTime2 || '20:00').slice(0, 8),
+        enableDailyTime3: Boolean(body.enableDailyTime3),
+        dailyTime3: String(body.dailyTime3 || '14:00').slice(0, 8),
+        enableStage1: body.enableStage1 !== false,
+        stage1Days: Number(body.stage1Days) || 7,
+        stage2Days: Number(body.stage2Days) || 14,
+        stage1Text: String(body.stage1Text || ''),
+        status: body.status || (existing && existing.status) || {}
+      };
+
+      // ZERO-KNOWLEDGE: Splits het AES-256 versleutelde HTML-bestand netjes over cellen
+      const encHtml = body.encryptedDossierHtml ? String(body.encryptedDossierHtml) : (found ? found.encryptedHtml : '');
+      const chunks = splitIntoChunks_(encHtml, CHUNK_GROOTTE);
+      const rowValues = [safeId, JSON.stringify(record), nowIso].concat(chunks);
+
+      if (found) {
+        const clearWidth = Math.max(sheet.getLastColumn(), rowValues.length);
+        sheet.getRange(found.rowIndex, 1, 1, clearWidth).clearContent();
+        sheet.getRange(found.rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+      } else {
+        sheet.appendRow(rowValues);
+      }
+
+      return jsonOut_({ ok: true, status: record.status });
+    }
+
+    if (action === 'checkin') {
+      if (!found) return jsonOut_({ ok: false, error: 'Vault not found' });
+      const existing = found.vault;
+      const now = new Date();
+      const nextDue = computeNextMonthDue_(now, existing.checkInDay, existing.checkInTime, existing);
+      existing.status = {
+        lastCheckIn: now.toISOString(),
+        lastCheckInSource: String(body.device || 'Lifesign-Watcher App'),
+        nextDueDate: nextDue.toISOString(),
+        stage1Sent: false,
+        stage2Sent: false,
+        lastOwnerReminderDay: -1
+      };
+      sheet.getRange(found.rowIndex, 2).setValue(JSON.stringify(existing));
+      sheet.getRange(found.rowIndex, 3).setValue(now.toISOString());
+      return jsonOut_({ ok: true, status: existing.status });
+    }
+
+    if (action === 'status') {
+      if (!found) return jsonOut_({ ok: false, error: 'Vault not found' });
+      return jsonOut_({ ok: true, status: found.vault.status });
+    }
+
+    if (action === 'test') {
+      if (!found) {
+        return jsonOut_({ ok: false, error: 'Sla eerst uw brief en begunstigde eenmaal op.' });
+      }
+      const vault = found.vault;
+      let vaultChanged = false;
+      if (!vault.dossierToken) {
+        vault.dossierToken = makeDossierToken_();
+        vaultChanged = true;
+      }
+      if (body.webAppUrl && !vault.webAppUrl) {
+        vault.webAppUrl = String(body.webAppUrl).trim().slice(0, 300);
+        vaultChanged = true;
+      }
+      if (vaultChanged) {
+        sheet.getRange(found.rowIndex, 2).setValue(JSON.stringify(vault));
+      }
+      const baseUrl = String(body.webAppUrl || vault.webAppUrl || serviceUrl || '').trim();
+      const sentTo = Number(body.stage) === 1
+        ? verstuurStap1_(vault, true, Boolean(body.sendToSelf))
+        : verstuurStap2_(vault, found.encryptedHtml, true, Boolean(body.sendToSelf), baseUrl);
+      return jsonOut_({ ok: true, sentTo: sentTo });
+    }
+
+    if (action === 'delete') {
+      if (found) sheet.deleteRow(found.rowIndex);
+      return jsonOut_({ ok: true });
+    }
+
+    return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
+  }
+}
+
+// E-mail hulpfuncties
+function stuurEigenaarHerinnering_(vault, daysOverdue, baseUrl) {
+  if (!vault.ownerEmail) return;
+  const L = MAIL_I18N[vault.ownerLang] || MAIL_I18N.nl;
+  const remaining = Math.max(0, (Number(vault.stage1Days) || 7) - daysOverdue);
+  const vars = {
+    owner: vault.ownerName || '',
+    ben: vault.beneficiaryName || vault.beneficiaryEmail || '',
+    days: String(remaining)
+  };
+  const confirmUrl = baseUrl
+    ? (baseUrl + '?action=confirm&vault=' + encodeURIComponent(vault.vaultId) + '&token=' + encodeURIComponent(vault.confirmToken))
+    : '';
+
+  const html =
+    '<div style="font-family:sans-serif;max-width:560px;padding:24px;border:1px solid #d5e0dc;border-radius:14px;">' +
+    '<h2 style="color:#146c5b;margin-top:0;">' + L.remTitle + '</h2>' +
+    '<p style="font-size:15px;line-height:1.6;">' + fmt_(L.remText, vars) + '</p>' +
+    (confirmUrl
+      ? '<p style="margin:24px 0;"><a href="' + confirmUrl + '" style="background:#10856a;color:#ffffff;padding:16px 26px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:16px;display:inline-block;">' + L.remBtn + '</a></p>'
+      : '') +
+    '</div>';
+
+  MailApp.sendEmail({
+    to: vault.ownerEmail,
+    name: AFZENDER_NAAM,
+    subject: fmt_(L.remSubj, vars),
+    htmlBody: html,
+    body: fmt_(L.remText, vars) + (confirmUrl ? '\n\n' + confirmUrl : '')
+  });
+}
+
+function verstuurStap1_(vault, isTest, sendToSelf) {
+  const bLang = MAIL_I18N[vault.beneficiaryLang] ? vault.beneficiaryLang : (MAIL_I18N[vault.ownerLang] ? vault.ownerLang : 'nl');
+  const L = MAIL_I18N[bLang];
+  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : vault.beneficiaryEmail;
+  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld.');
+
+  const prefix = isTest ? L.testPrefix : '';
+  const onderwerp = prefix + fmt_(L.s1Subj, { owner: vault.ownerName || 'Lifesign-Watcher' });
+
+  MailApp.sendEmail({
+    to: doelEmail,
+    cc: (!isTest && vault.beneficiaryCc) ? vault.beneficiaryCc : '',
+    name: AFZENDER_NAAM,
+    subject: onderwerp,
+    body: vault.stage1Text || ''
+  });
+  return doelEmail;
+}
+
+function verstuurStap2_(vault, encryptedHtml, isTest, sendToSelf, baseUrlOpt) {
+  const bLang = MAIL_I18N[vault.beneficiaryLang] ? vault.beneficiaryLang : (MAIL_I18N[vault.ownerLang] ? vault.ownerLang : 'nl');
+  const L = MAIL_I18N[bLang];
+  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : vault.beneficiaryEmail;
+  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld.');
+  if (!encryptedHtml) throw new Error('Versleuteld dossier nog niet gevonden. Klik eerst op Mijn Brief Opslaan.');
+
+  let baseUrl = String(baseUrlOpt || vault.webAppUrl || '').trim();
+  if (!baseUrl) {
+    try { baseUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
+  }
+  const openUrl = (baseUrl && vault.dossierToken)
+    ? (baseUrl + '?action=dossier&vault=' + encodeURIComponent(vault.vaultId) + '&dtoken=' + encodeURIComponent(vault.dossierToken))
+    : '';
+
+  const prefix = isTest ? L.testPrefix : '';
+  const vars = {
+    owner: vault.ownerName || 'Lifesign-Watcher',
+    ben: vault.beneficiaryName || '',
+    openUrl: openUrl || '-'
+  };
+  const bijlage = Utilities.newBlob(encryptedHtml, 'text/html', 'LifeSign_Dossier.html');
+
+  const method1Html = openUrl
+    ? ('<div style="background:#ecfdf5;border:2px solid #10856a;border-radius:14px;padding:20px;margin:20px 0;">' +
+       '<p style="margin:0 0 14px 0;font-weight:bold;color:#065f46;font-size:15px;">' + L.s2M1Title + '</p>' +
+       '<p style="margin:14px 0;"><a href="' + openUrl + '" target="_blank" style="background:#10856a;color:#ffffff;padding:16px 24px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:16px;display:inline-block;">' + L.s2M1Btn + '</a></p>' +
+       '<p style="margin:10px 0 0 0;font-size:13.5px;color:#1f2937;">' + L.s2M1Sub + '</p>' +
+       '</div>')
+    : '';
+
+  const method2Html =
+    '<div style="background:#fffbeb;border:1.5px solid #d97706;border-radius:12px;padding:16px 18px;margin:18px 0;color:#78350f;font-size:14px;line-height:1.6;">' +
+    '<p style="margin:0 0 8px 0;font-weight:bold;color:#92400e;">' + L.s2M2Title + '</p>' +
+    '<p style="margin:0;">' + L.s2M2Warn + '</p>' +
+    '</div>';
+
+  const fullHtml =
+    '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:620px;line-height:1.6;color:#1a2421;padding:8px;">' +
+    fmt_(L.s2IntroLead, vars) +
+    method1Html +
+    method2Html +
+    '</div>';
+
+  MailApp.sendEmail({
+    to: doelEmail,
+    cc: (!isTest && vault.beneficiaryCc) ? vault.beneficiaryCc : '',
+    name: AFZENDER_NAAM,
+    subject: prefix + fmt_(L.s2Subj, vars),
+    body: fmt_(L.s2IntroTxt, vars),
+    htmlBody: fullHtml,
+    attachments: [bijlage]
+  });
+  return doelEmail;
+}
+
+// Spreadsheet & Crypto hulpfuncties (GEEN DriveApp nodig!)
+function makeDossierToken_() {
+  return Utilities.getUuid() + '-' + Utilities.getUuid().slice(0, 12);
+}
+
+function getOrCreateSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('Open dit script vanuit een Google Spreadsheet (sheets.google.com -> Uitbreidingen -> Apps Script)!');
+  }
+  let sheet = ss.getSheetByName(TABBLAD_NAAM);
+  if (!sheet) {
+    sheet = ss.insertSheet(TABBLAD_NAAM);
+    sheet.appendRow(['Vault_ID', 'Config_JSON', 'Updated_At', 'Encrypted_Dossier_AES256']);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function findVaultRow_(sheet, safeId) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+  const lastCol = Math.max(sheet.getLastColumn(), 4);
+  const data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  for (let i = 0; i < data.length; i++) {
+    if (String(data[i][0]) === safeId) {
+      let parsed = {};
+      try { parsed = JSON.parse(String(data[i][1] || '{}')); } catch (_) {}
+      return {
+        rowIndex: i + 2,
+        vault: parsed,
+        encryptedHtml: joinChunks_(data[i].slice(3))
+      };
+    }
+  }
+  return null;
+}
+
+function splitIntoChunks_(str, size) {
+  const s = String(str || '');
+  if (!s) return [''];
+  const out = [];
+  for (let i = 0; i < s.length; i += size) {
+    out.push(s.slice(i, i + size));
+  }
+  return out;
+}
+
+function joinChunks_(arr) {
+  let out = '';
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i]) out += String(arr[i]);
+  }
+  return out;
+}
+
+function sanitizeId_(str) {
+  return String(str || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+}
+
+function sha256Hex_(text) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
+  let out = '';
+  for (let i = 0; i < digest.length; i++) {
+    const b = (digest[i] < 0 ? digest[i] + 256 : digest[i]).toString(16);
+    out += (b.length === 1 ? '0' + b : b);
+  }
+  return out;
+}
+
+function computeNextMonthDue_(fromDate, dayOfMonth, timeStr, vaultOpt) {
+  const v = vaultOpt || {};
+  const freq = v.checkInFrequency || 'monthly';
+  const parts = String(timeStr || v.checkInTime || '10:00').split(':');
+  const hour = Number(parts[0]) || 10;
+  const min = Number(parts[1]) || 0;
+  const y = fromDate.getFullYear(), m = fromDate.getMonth(), d = fromDate.getDate();
+
+  if (freq === 'multiple_daily') {
+    const raw = [v.dailyTime1 || '09:00', v.dailyTime2 || '20:00'];
+    if (v.enableDailyTime3) raw.push(v.dailyTime3 || '14:00');
+    const slots = raw.map(function(s) {
+      const p = String(s).split(':');
+      return { h: Number(p[0]) || 9, m: Number(p[1]) || 0 };
+    }).sort(function(a, b) { return (a.h * 60 + a.m) - (b.h * 60 + b.m); });
+    for (let i = 0; i < slots.length; i++) {
+      const cand = new Date(y, m, d, slots[i].h, slots[i].m, 0);
+      if (cand.getTime() > fromDate.getTime() + 90000) return cand;
+    }
+    return new Date(y, m, d + 1, slots[0].h, slots[0].m, 0);
+  }
+  if (freq === 'daily') {
+    return new Date(y, m, d + 1, hour, min, 0);
+  }
+  if (freq === 'weekly') {
+    const dow = Number(v.checkInWeekday !== undefined ? v.checkInWeekday : 1);
+    let diff = (dow - fromDate.getDay() + 7) % 7;
+    if (diff === 0) diff = 7;
+    return new Date(y, m, d + diff, hour, min, 0);
+  }
+  const day = Math.min(Math.max(Number(dayOfMonth) || 1, 1), 28);
+  return new Date(y, m + 1, day, hour, min, 0);
+}
+
+function fmt_(str, vars) {
+  let out = String(str || '');
+  const keys = Object.keys(vars || {});
+  for (let i = 0; i < keys.length; i++) {
+    out = out.split('{' + keys[i] + '}').join(vars[keys[i]] || '');
+  }
+  return out;
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

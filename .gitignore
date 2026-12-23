@@ -1,0 +1,26 @@
+# Persoonlijke kluismappen & lokale brieven (NOOIT naar GitHub uploaden!)
+Mijn_Prive_Kluismap/
+*_Kluis*/
+*LifeSign_Kluis*/
+nalatenschap_*.txt
+nalatenschap_*.html
+welzijnscheck_*.txt
+lifesign_status.json
+Lifesign_Mijn_Brief.html
+LifeSign_Dossier.html
+
+# Grote gecompileerde pakketten (worden via GitHub Releases aangeboden)
+Lifesign-Watcher.app/
+Lifesign-Watcher-macOS.zip
+Lifesign-Watcher-Android.apk
+
+# Build & systeem-bestanden
+.DS_Store
+**/.DS_Store
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+android/
+ios/
+*.log
