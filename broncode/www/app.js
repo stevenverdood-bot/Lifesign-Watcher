@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.6' of 'v2.0'):
-  const APP_VERSION = 'v1.6';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.7' of 'v2.0'):
+  const APP_VERSION = 'v1.7';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');

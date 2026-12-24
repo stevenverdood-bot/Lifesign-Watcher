@@ -1,7 +1,7 @@
 {
   "name": "lifesign-watcher",
-  "version": "1.6.0",
-  "description": "Lifesign-Watcher - Digitale Nalatenschap & Maandelijkse Welzijnswachter voor macOS en Android",
+  "version": "1.7.0",
+  "description": "Lifesign-Watcher - Digitale Nalatenschap & Welzijnswachter voor macOS en Android",
   "main": "electron/main.js",
   "author": "Steven Verdood",
   "license": "UNLICENSED",

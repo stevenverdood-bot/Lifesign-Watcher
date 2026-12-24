@@ -1,5 +1,5 @@
-// Lifesign-Watcher Service Worker (v1.6) — Network-first met offline fallback voor iPhone/iPad & Web
-const CACHE_NAME = 'lifesign-watcher-v1.6';
+// Lifesign-Watcher Service Worker (v1.7) — Network-first met offline fallback voor iPhone/iPad & Web
+const CACHE_NAME = 'lifesign-watcher-v1.7';
 const APP_SHELL = [
   './',
   './index.html',

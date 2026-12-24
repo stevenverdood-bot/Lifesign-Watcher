@@ -5,7 +5,7 @@ Deze applicatie is speciaal ontworpen voor mensen die alleen zijn en hun belangr
 
 * **5 Talen:** Rechtsboven schakelt u met één klik tussen **Nederlands, Frans (Français), Duits (Deutsch), Engels (English) en Spaans (Español)** — en voor uw begunstigde kunt u zelfs een aparte taal kiezen.
 * **100% Zero-Knowledge Privacy:** Uw brief blijft leesbaar in uw eigen map op uw toestel, en wordt op internet uitsluitend **onleesbaar versleuteld (AES-256)** bewaard bij de Cloud-Wachter. Zelfs de beheerder van Lifesign-Watcher kan nooit één woord van uw brief of codes lezen!
-* **Werkt ook als uw gsm plat is of uw Mac uitstaat:** Zodra de gratis Cloud-Wachter gekoppeld is (zie [CLOUD_WACHTER_OPZETTEN.md](file:///Users/stevenverdood/Library/CloudStorage/ProtonDrive-steven.verdood@proton.me-folder/Gemini/PrivateLife/Lifesign-Watcher/cloud-wachter/CLOUD_WACHTER_OPZETTEN.md)), bewaakt deze 24/7 uw maandelijkse klok en verstuurt hij de e-mails automatisch — zonder enige kosten (€ 0/maand).
+* **Werkt ook als uw gsm plat is of uw Mac uitstaat:** Zodra de gratis Cloud-Wachter gekoppeld is (zie [CLOUD_WACHTER_OPZETTEN.md](file:///Users/stevenverdood/Library/CloudStorage/ProtonDrive-steven.verdood@proton.me-folder/Gemini/PrivateLife/Lifesign-Watcher/cloud-wachter/CLOUD_WACHTER_OPZETTEN.md)), bewaakt deze 24/7 uw ingestelde klok en verstuurt hij de e-mails automatisch — zonder enige kosten (€ 0/maand).
 
 ---
 

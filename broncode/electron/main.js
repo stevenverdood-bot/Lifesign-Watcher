@@ -21,7 +21,7 @@ let savedWindowBounds = null;
 app.isQuitting = false;
 let uiStrings = {
   windowTitle: 'Lifesign-Watcher — Digitale Nalatenschap & Welzijnswachter',
-  trayTooltip: 'Lifesign-Watcher — Maandelijkse Welzijnswachter',
+  trayTooltip: 'Lifesign-Watcher — Welzijnswachter',
   trayOpen: 'Open Lifesign-Watcher',
   trayConfirm: 'Bevestig nu: Alles is OK (Ik leef nog)',
   traySimulate: 'Simuleer Check-in Pop-up',
