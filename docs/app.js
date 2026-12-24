@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.4' of 'v2.0'):
-  const APP_VERSION = 'v1.4';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.5' of 'v2.0'):
+  const APP_VERSION = 'v1.5';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -621,7 +621,15 @@ function drukBriefAf(){
         directory: 'DOCUMENTS',
         encoding: 'utf8'
       });
-      if (st && st.data) state.status = Object.assign({}, state.status, JSON.parse(st.data));
+      if (st && st.data) {
+        const parsedSt = JSON.parse(st.data);
+        const fileCheck = new Date(parsedSt && parsedSt.lastCheckIn);
+        const prefCheck = new Date(state.status && state.status.lastCheckIn);
+        // Alleen overnemen als het bestand recenter is dan Preferences (voorkomt oude nextDueDate na app-update!)
+        if (!isNaN(fileCheck.getTime()) && (isNaN(prefCheck.getTime()) || fileCheck.getTime() > prefCheck.getTime())) {
+          state.status = Object.assign({}, state.status, parsedSt);
+        }
+      }
     } catch (_) {}
   }
 
@@ -652,46 +660,59 @@ function drukBriefAf(){
       }
     } else if (isCapacitor && CapPlugins.Filesystem) {
       const subDir = state.folderPath.replace(/^Documents\//, '') || 'LifeSign_Kluis';
-      try {
-        await CapPlugins.Filesystem.mkdir({ path: subDir, directory: 'DOCUMENTS', recursive: true });
-      } catch (_) {}
-      await CapPlugins.Filesystem.writeFile({
-        path: `${subDir}/welzijnscheck_trap1.txt`,
-        data: state.stage1Text,
-        directory: 'DOCUMENTS',
-        encoding: 'utf8',
-        recursive: true
-      });
-      await CapPlugins.Filesystem.writeFile({
-        path: `${subDir}/nalatenschap_brief.txt`,
-        data: state.stage2Text,
-        directory: 'DOCUMENTS',
-        encoding: 'utf8',
-        recursive: true
-      });
-      await CapPlugins.Filesystem.writeFile({
-        path: `${subDir}/nalatenschap_brief.html`,
-        data: stage2Html,
-        directory: 'DOCUMENTS',
-        encoding: 'utf8',
-        recursive: true
-      });
-      if (encryptedHtml) {
+      const writeVaultToDir = async (dirName) => {
+        try {
+          await CapPlugins.Filesystem.mkdir({ path: subDir, directory: dirName, recursive: true });
+        } catch (_) {}
         await CapPlugins.Filesystem.writeFile({
-          path: `${subDir}/nalatenschap_versleuteld.html`,
-          data: encryptedHtml,
-          directory: 'DOCUMENTS',
+          path: `${subDir}/welzijnscheck_trap1.txt`,
+          data: state.stage1Text,
+          directory: dirName,
           encoding: 'utf8',
           recursive: true
         });
+        await CapPlugins.Filesystem.writeFile({
+          path: `${subDir}/nalatenschap_brief.txt`,
+          data: state.stage2Text,
+          directory: dirName,
+          encoding: 'utf8',
+          recursive: true
+        });
+        await CapPlugins.Filesystem.writeFile({
+          path: `${subDir}/nalatenschap_brief.html`,
+          data: stage2Html,
+          directory: dirName,
+          encoding: 'utf8',
+          recursive: true
+        });
+        if (encryptedHtml) {
+          await CapPlugins.Filesystem.writeFile({
+            path: `${subDir}/nalatenschap_versleuteld.html`,
+            data: encryptedHtml,
+            directory: dirName,
+            encoding: 'utf8',
+            recursive: true
+          });
+        }
+        await CapPlugins.Filesystem.writeFile({
+          path: `${subDir}/lifesign_status.json`,
+          data: JSON.stringify(state.status, null, 2),
+          directory: dirName,
+          encoding: 'utf8',
+          recursive: true
+        });
+      };
+
+      // Veilige try/catch zodat Android 13/14/15 Scoped Storage nooit het bevestigen of herplannen van meldingen blokkeert
+      try {
+        await writeVaultToDir('DOCUMENTS');
+      } catch (fsErr) {
+        try {
+          await writeVaultToDir('DATA');
+        } catch (fallbackErr) {
+          console.warn('Android Filesystem write warning:', fallbackErr);
+        }
       }
-      await CapPlugins.Filesystem.writeFile({
-        path: `${subDir}/lifesign_status.json`,
-        data: JSON.stringify(state.status, null, 2),
-        directory: 'DOCUMENTS',
-        encoding: 'utf8',
-        recursive: true
-      });
     }
 
     // ZERO-KNOWLEDGE CLOUD SYNC: stuurt ALLEEN het met AES-256 versleutelde bestand (NOOIT de ontsleutelcode of leesbare brief!)
@@ -751,9 +772,13 @@ function drukBriefAf(){
         notifications: [
           { id: 101 }, { id: 102 }, { id: 103 },
           { id: 104 }, { id: 105 }, { id: 106 },
-          { id: 201 }, { id: 202 }
+          { id: 201 }, { id: 202 },
+          { id: 301 }, { id: 302 }
         ]
       });
+      if (CapPlugins.LocalNotifications.removeAllDeliveredNotifications) {
+        try { await CapPlugins.LocalNotifications.removeAllDeliveredNotifications(); } catch (_) {}
+      }
 
       const due = new Date(state.status.nextDueDate);
       if (isNaN(due.getTime())) return;
@@ -762,7 +787,7 @@ function drukBriefAf(){
       const upcoming = computeUpcomingOccurrences(state, due, 6);
       const notifications = [];
       upcoming.forEach((dt, idx) => {
-        if (dt.getTime() > now.getTime()) {
+        if (dt.getTime() > now.getTime() + 5000) {
           notifications.push({
             id: 101 + idx,
             channelId: 'lifesign_urgent',
@@ -822,10 +847,17 @@ function drukBriefAf(){
     return { ok: false, message: errDetail };
   }
 
+  let lastConfirmActionTs = 0;
+
   async function confirmAliveCheckin(sourceLabel = 'Lifesign-Watcher App') {
-    const now = new Date();
+    const nowMs = Date.now();
+    if (nowMs - lastConfirmActionTs < 1500) return;
+    lastConfirmActionTs = nowMs;
+
+    const now = new Date(nowMs);
     const nextDue = computeNextScheduleDue(now, state, true);
 
+    lowBatteryWarnedInCycle = true;
     state.status = {
       lastCheckIn: now.toISOString(),
       lastCheckInSource: sourceLabel,
@@ -833,18 +865,26 @@ function drukBriefAf(){
       stage1Sent: false,
       stage2Sent: false,
       popupShownForDue: '',
-      lastOwnerReminderDay: -1
+      lastOwnerReminderDay: -1,
+      lastLowBattAckAt: nowMs
     };
 
-    // Synchroniseert meteen de nieuwe nextDueDate (voor meerdere keren/dag, dagelijks, wekelijks of maandelijks) met de Cloud-Wachter!
-    await persistFilesToVault(true);
-    if (isCapacitor) {
-      await scheduleAndroidNotifications();
-    }
-
+    // Sluit de grote groene knop METEEN (0 ms vertraging) en wis openstaande Android-meldingen
     closeCheckinModal();
     renderUI();
     showToast(t('toastConfirmed', { date: formatLocalizedDate(state.status.nextDueDate) }));
+
+    if (isCapacitor && CapPlugins.LocalNotifications) {
+      try {
+        if (CapPlugins.LocalNotifications.removeAllDeliveredNotifications) {
+          await CapPlugins.LocalNotifications.removeAllDeliveredNotifications();
+        }
+      } catch (_) {}
+      await scheduleAndroidNotifications();
+    }
+
+    // Sla lokaal op & synchroniseer nieuwe nextDueDate met de Cloud-Wachter
+    await persistFilesToVault(true);
   }
 
   let lowBatteryWarnedInCycle = false;
@@ -855,6 +895,7 @@ function drukBriefAf(){
 
     const isObj = opts && typeof opts === 'object';
     const simulated = isObj ? Boolean(opts.simulated) : Boolean(opts);
+    const fromNotificationTap = isObj ? Boolean(opts.fromNotificationTap) : false;
     const lowBatteryPct = isObj && opts.lowBatteryPct !== undefined ? opts.lowBatteryPct : null;
 
     const battPill = $('modalBatteryPill');
@@ -886,19 +927,23 @@ function drukBriefAf(){
         bringToFront: true,
         openPopup: false
       });
-    } else if (isCapacitor && CapPlugins.LocalNotifications && !simulated) {
-      CapPlugins.LocalNotifications.schedule({
-        notifications: [
-          {
-            id: lowBatteryPct !== null ? 302 : 301,
-            channelId: 'lifesign_urgent',
-            title: notifTitle,
-            body: notifBody,
-            schedule: { at: new Date(Date.now() + 400), allowWhileIdle: true }
-          }
-        ]
-      }).catch(() => {});
-    } else if ('Notification' in window && Notification.permission === 'granted') {
+    } else if (isCapacitor && CapPlugins.LocalNotifications) {
+      // BELANGRIJK: Plan op Android GEEN extra melding (301) wanneer het scherm al openstaat of vanuit een melding is aangetikt!
+      // Dat voorkwam niet alleen dubbele meldingen, maar lost ook de oneindige meldingslus bij aantikken op.
+      if (!simulated && !fromNotificationTap && lowBatteryPct !== null && document.visibilityState === 'hidden') {
+        CapPlugins.LocalNotifications.schedule({
+          notifications: [
+            {
+              id: 302,
+              channelId: 'lifesign_urgent',
+              title: notifTitle,
+              body: notifBody,
+              schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true }
+            }
+          ]
+        }).catch(() => {});
+      }
+    } else if (!isCapacitor && 'Notification' in window && Notification.permission === 'granted') {
       new Notification(notifTitle, { body: notifBody });
     }
   }
@@ -917,6 +962,12 @@ function drukBriefAf(){
 
     if (charging || percent > threshold + 3) {
       lowBatteryWarnedInCycle = false;
+      return;
+    }
+
+    // Niet direct opnieuw tonen als gebruiker de afgelopen 4 uur al op OK heeft geklikt
+    const lastAck = Number(state.status && state.status.lastLowBattAckAt) || 0;
+    if (lastAck && Date.now() - lastAck < 4 * 3600 * 1000) {
       return;
     }
 
@@ -1494,8 +1545,18 @@ function drukBriefAf(){
     }
 
     if (isCapacitor && CapPlugins.LocalNotifications) {
-      CapPlugins.LocalNotifications.addListener('localNotificationActionPerformed', () => {
-        openCheckinModal(false);
+      CapPlugins.LocalNotifications.addListener('localNotificationActionPerformed', (evt) => {
+        if (CapPlugins.LocalNotifications.removeAllDeliveredNotifications) {
+          CapPlugins.LocalNotifications.removeAllDeliveredNotifications().catch(() => {});
+        }
+        // Als gebruiker zojuist al op OK klikte en de volgende datum al in de toekomst ligt, niet opnieuw openen
+        if (Date.now() - lastConfirmActionTs < 10000) return;
+        const notifId = evt && evt.notification && Number(evt.notification.id);
+        const due = new Date(state.status && state.status.nextDueDate);
+        if (notifId !== 302 && !isNaN(due.getTime()) && Date.now() < due.getTime() - 30000) {
+          return;
+        }
+        openCheckinModal({ simulated: false, fromNotificationTap: true });
       });
     }
   }
@@ -1516,13 +1577,16 @@ function drukBriefAf(){
     renderUI();
 
     if (getCleanCloudUrl()) {
+      const initStartConfirmTs = lastConfirmActionTs;
       callCloudWatcher('/api/status').then((res) => {
+        if (lastConfirmActionTs !== initStartConfirmTs) return;
         if (res && res.ok && res.data && res.data.ok && res.data.status) {
           const remoteCheck = new Date(res.data.status.lastCheckIn);
           const localCheck = new Date(state.status.lastCheckIn);
           if (!isNaN(remoteCheck.getTime()) && remoteCheck.getTime() > localCheck.getTime()) {
             state.status = Object.assign({}, state.status, res.data.status);
             persistFilesToVault(false);
+            if (isCapacitor) scheduleAndroidNotifications();
             renderUI();
           }
         }
