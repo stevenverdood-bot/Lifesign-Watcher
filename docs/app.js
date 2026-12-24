@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.5' of 'v2.0'):
-  const APP_VERSION = 'v1.5';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.6' of 'v2.0'):
+  const APP_VERSION = 'v1.6';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -51,21 +51,14 @@
     return out;
   }
 
-  function buildDefaultStage2(langCode) {
-    const d = I18N[langCode] || I18N.nl;
-    return d.defaultStage2Intro + d.templates.kluis + d.templates.digitaal + d.templates.notaris;
-  }
-
-  function isUntouchedDefaultStage1(txt) {
-    const trimmed = String(txt || '').trim();
-    if (!trimmed) return true;
-    return SUPPORTED_LANGS.some((code) => I18N[code] && I18N[code].defaultStage1.trim() === trimmed);
-  }
-
-  function isUntouchedDefaultStage2(txt) {
-    const trimmed = String(txt || '').trim();
-    if (!trimmed) return true;
-    return SUPPORTED_LANGS.some((code) => buildDefaultStage2(code).trim() === trimmed);
+  function formatTemplate(str, vars) {
+    let out = String(str || '');
+    if (vars) {
+      Object.keys(vars).forEach((k) => {
+        out = out.split('{' + k + '}').join(vars[k]);
+      });
+    }
+    return out;
   }
 
   function parseHHMM(timeStr, fallbackH = 10, fallbackM = 0) {
@@ -80,8 +73,8 @@
   }
 
   function getSortedMultiDailyTimes(cfg) {
-    const rawList = [cfg.dailyTime1 || '09:00', cfg.dailyTime2 || '20:00'];
-    if (cfg.enableDailyTime3) {
+    const rawList = [(cfg && cfg.dailyTime1) || '09:00', (cfg && cfg.dailyTime2) || '20:00'];
+    if (cfg && cfg.enableDailyTime3) {
       rawList.push(cfg.dailyTime3 || '14:00');
     }
     const map = new Map();
@@ -90,6 +83,120 @@
       map.set(p.label, p);
     });
     return Array.from(map.values()).sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  }
+
+  function formatDaysForLang(langCode, daysNum) {
+    const d = I18N[langCode] || I18N.nl;
+    const n = Math.max(Number(daysNum) || 1, 1);
+    return n === 1 ? (d.dayOne || '1 dag') : formatTemplate(d.daysMany || '{days} dagen', { days: n });
+  }
+
+  function getWeekdayForLetter(langCode, dow) {
+    const d = I18N[langCode] || I18N.nl;
+    const keys = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'];
+    const raw = d[keys[Number(dow) % 7] || 'dayMon'] || 'Maandag';
+    return (langCode === 'de' || langCode === 'en') ? raw : raw.toLowerCase();
+  }
+
+  function buildLetterSchedulePhrase(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    const c = cfg || {};
+    const freq = c.checkInFrequency || 'monthly';
+    if (freq === 'multiple_daily') {
+      const times = getSortedMultiDailyTimes(c).map((s) => s.label).join(' & ');
+      return formatTemplate(d.letterSchedMultiDaily, { times });
+    }
+    const time = parseHHMM(c.checkInTime || '10:00').label;
+    if (freq === 'daily') {
+      return formatTemplate(d.letterSchedDaily, { time });
+    }
+    if (freq === 'weekly') {
+      const weekday = getWeekdayForLetter(langCode, c.checkInWeekday !== undefined ? c.checkInWeekday : 1);
+      return formatTemplate(d.letterSchedWeekly, { weekday, time });
+    }
+    const day = Math.min(Math.max(Number(c.checkInDay) || 1, 1), 28);
+    return formatTemplate(d.letterSchedMonthly, { day, time });
+  }
+
+  function buildStage1TimingLine(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    const c = cfg || {};
+    return formatTemplate(d.stage1TimingLine, {
+      schedPhrase: buildLetterSchedulePhrase(langCode, c),
+      daysStr: formatDaysForLang(langCode, c.stage1Days || 7)
+    });
+  }
+
+  function buildStage2TimingLine(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    const c = cfg || {};
+    const effDays = c.enableStage1 !== false ? (c.stage2Days || 14) : (c.stage1Days || 7);
+    return formatTemplate(d.stage2TimingLine, {
+      schedPhrase: buildLetterSchedulePhrase(langCode, c),
+      daysStr: formatDaysForLang(langCode, effDays)
+    });
+  }
+
+  function buildDefaultStage1(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    return formatTemplate(d.defaultStage1, { timingLine: buildStage1TimingLine(langCode, cfg) });
+  }
+
+  function buildDefaultStage2(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    const intro = formatTemplate(d.defaultStage2Intro, { timingLine: buildStage2TimingLine(langCode, cfg) });
+    return intro + d.templates.kluis + d.templates.digitaal + d.templates.notaris;
+  }
+
+  const STAGE1_TIMING_PATTERNS = [
+    /Ik heb mijn [^\n.]+? al \d+ dag(?:en)? niet bevestigd\./,
+    /Je n[’']ai pas confirmé mon [^\n.]+? depuis \d+ jours?\./,
+    /Ich habe meine [^\n]+? seit \d+ Tag(?:en)? nicht bestätigt\./,
+    /I have not confirmed my [^\n.]+? for \d+ days?\./,
+    /Llevo \d+ días? sin confirmar mi [^\n.]+?\./
+  ];
+
+  const STAGE2_TIMING_PATTERNS = [
+    /Als je deze brief leest, heb ik mijn [^\n.]+? niet meer kunnen bevestigen en ben ik wellicht overleden\./,
+    /Si tu lis cette lettre, c[’']est que je n[’']ai plus pu confirmer mon [^\n.]+? et que je suis probablement décédé\(e\)\./,
+    /wenn du diesen Brief liest, konnte ich meine [^\n]+? nicht mehr bestätigen und bin vermutlich verstorben\./,
+    /If you are reading this letter, I was no longer able to confirm my [^\n.]+? and have likely passed away\./,
+    /Si estás leyendo esta carta, significa que (?:ya no he podido confirmar mi [^\n.]+?|llevo \d+ días? sin poder confirmar mi [^\n.]+?) y probablemente haya fallecido\./
+  ];
+
+  function updateTimingSentenceInText(txt, isStage1, langCode, cfg) {
+    let out = String(txt || '');
+    if (!out.trim()) return out;
+    const newLine = isStage1 ? buildStage1TimingLine(langCode, cfg) : buildStage2TimingLine(langCode, cfg);
+    const patterns = isStage1 ? STAGE1_TIMING_PATTERNS : STAGE2_TIMING_PATTERNS;
+    for (let i = 0; i < patterns.length; i++) {
+      if (patterns[i].test(out)) {
+        return out.replace(patterns[i], newLine);
+      }
+    }
+    return out;
+  }
+
+  function isUntouchedDefaultStage1(txt, cfgOpt) {
+    const trimmed = String(txt || '').trim();
+    if (!trimmed) return true;
+    const c = cfgOpt || state;
+    return SUPPORTED_LANGS.some((code) => {
+      if (!I18N[code]) return false;
+      const normalized = updateTimingSentenceInText(trimmed, true, code, c);
+      return buildDefaultStage1(code, c).trim() === normalized;
+    });
+  }
+
+  function isUntouchedDefaultStage2(txt, cfgOpt) {
+    const trimmed = String(txt || '').trim();
+    if (!trimmed) return true;
+    const c = cfgOpt || state;
+    return SUPPORTED_LANGS.some((code) => {
+      if (!I18N[code]) return false;
+      const normalized = updateTimingSentenceInText(trimmed, false, code, c);
+      return buildDefaultStage2(code, c).trim() === normalized;
+    });
   }
 
   function computeNextScheduleDue(fromDate, cfg, isConfirmAction = false) {
@@ -184,8 +291,8 @@
     cloudServerUrl: DEFAULT_CLOUD_SERVER_URL,
     vaultId: 'v-' + generateHexId(16),
     authKey: 'k-' + generateHexId(24),
-    stage1Text: (I18N[initLang] || I18N.nl).defaultStage1,
-    stage2Text: buildDefaultStage2(initLang),
+    stage1Text: '',
+    stage2Text: '',
     status: {
       lastCheckIn: new Date().toISOString(),
       lastCheckInSource: 'Lifesign-Watcher',
@@ -195,6 +302,8 @@
       popupShownForDue: ''
     }
   };
+  state.stage1Text = buildDefaultStage1(initLang, state);
+  state.stage2Text = buildDefaultStage2(initLang, state);
   state.status.nextDueDate = computeNextScheduleDue(new Date(), state, false).toISOString();
 
   function getAppLang() {
@@ -208,14 +317,20 @@
     return getAppLang();
   }
 
-  function formatTemplate(str, vars) {
-    let out = String(str || '');
-    if (vars) {
-      Object.keys(vars).forEach((k) => {
-        out = out.split('{' + k + '}').join(vars[k]);
-      });
+  function syncLettersToCurrentSchedule() {
+    const targetLang = getEffectiveBenLang();
+    if (isUntouchedDefaultStage1(state.stage1Text, state)) {
+      state.stage1Text = buildDefaultStage1(targetLang, state);
+    } else {
+      state.stage1Text = updateTimingSentenceInText(state.stage1Text, true, targetLang, state);
     }
-    return out;
+    if (isUntouchedDefaultStage2(state.stage2Text, state)) {
+      state.stage2Text = buildDefaultStage2(targetLang, state);
+    } else {
+      state.stage2Text = updateTimingSentenceInText(state.stage2Text, false, targetLang, state);
+    }
+    if ($('stage1Editor')) $('stage1Editor').value = state.stage1Text;
+    if ($('stage2Editor')) $('stage2Editor').value = state.stage2Text;
   }
 
   function t(key, vars) {
@@ -272,9 +387,15 @@
     document.documentElement.lang = lang;
     document.title = t('windowTitle');
 
+    const effS2Days = state.enableStage1 !== false ? (state.stage2Days || 14) : (state.stage1Days || 7);
+    const dynVars = {
+      daysStr: formatDaysForLang(lang, state.stage1Days || 7),
+      stage2DaysStr: formatDaysForLang(lang, effS2Days)
+    };
+
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
-      if (key) el.textContent = t(key);
+      if (key) el.textContent = t(key, dynVars);
     });
 
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
@@ -1213,12 +1334,18 @@ function drukBriefAf(){
     state.appLanguage = newLang;
     const targetBenLang = getEffectiveBenLang();
 
-    if (isUntouchedDefaultStage1(currentS1)) {
-      state.stage1Text = (I18N[targetBenLang] || I18N.nl).defaultStage1;
+    if (isUntouchedDefaultStage1(currentS1, state)) {
+      state.stage1Text = buildDefaultStage1(targetBenLang, state);
+      $('stage1Editor').value = state.stage1Text;
+    } else if (state.beneficiaryLang === 'same' || !state.beneficiaryLang) {
+      state.stage1Text = updateTimingSentenceInText(currentS1, true, targetBenLang, state);
       $('stage1Editor').value = state.stage1Text;
     }
-    if (isUntouchedDefaultStage2(currentS2)) {
-      state.stage2Text = buildDefaultStage2(targetBenLang);
+    if (isUntouchedDefaultStage2(currentS2, state)) {
+      state.stage2Text = buildDefaultStage2(targetBenLang, state);
+      $('stage2Editor').value = state.stage2Text;
+    } else if (state.beneficiaryLang === 'same' || !state.beneficiaryLang) {
+      state.stage2Text = updateTimingSentenceInText(currentS2, false, targetBenLang, state);
       $('stage2Editor').value = state.stage2Text;
     }
 
@@ -1235,12 +1362,18 @@ function drukBriefAf(){
     $('beneficiaryLang').addEventListener('change', async () => {
       collectFormValues();
       const targetBenLang = getEffectiveBenLang();
-      if (isUntouchedDefaultStage1($('stage1Editor').value)) {
-        state.stage1Text = (I18N[targetBenLang] || I18N.nl).defaultStage1;
+      if (isUntouchedDefaultStage1($('stage1Editor').value, state)) {
+        state.stage1Text = buildDefaultStage1(targetBenLang, state);
+        $('stage1Editor').value = state.stage1Text;
+      } else {
+        state.stage1Text = updateTimingSentenceInText($('stage1Editor').value, true, targetBenLang, state);
         $('stage1Editor').value = state.stage1Text;
       }
-      if (isUntouchedDefaultStage2($('stage2Editor').value)) {
-        state.stage2Text = buildDefaultStage2(targetBenLang);
+      if (isUntouchedDefaultStage2($('stage2Editor').value, state)) {
+        state.stage2Text = buildDefaultStage2(targetBenLang, state);
+        $('stage2Editor').value = state.stage2Text;
+      } else {
+        state.stage2Text = updateTimingSentenceInText($('stage2Editor').value, false, targetBenLang, state);
         $('stage2Editor').value = state.stage2Text;
       }
       await saveConfigOnly();
@@ -1248,11 +1381,12 @@ function drukBriefAf(){
     });
 
     $('btnResetLangDefault').addEventListener('click', () => {
+      collectFormValues();
       const targetLang = getEffectiveBenLang();
       const currentVal = $('stage2Editor').value.trim();
-      if (!currentVal || isUntouchedDefaultStage2(currentVal) || confirm(t('confirmReplaceLetter'))) {
-        state.stage1Text = (I18N[targetLang] || I18N.nl).defaultStage1;
-        state.stage2Text = buildDefaultStage2(targetLang);
+      if (!currentVal || isUntouchedDefaultStage2(currentVal, state) || confirm(t('confirmReplaceLetter'))) {
+        state.stage1Text = buildDefaultStage1(targetLang, state);
+        state.stage2Text = buildDefaultStage2(targetLang, state);
         $('stage1Editor').value = state.stage1Text;
         $('stage2Editor').value = state.stage2Text;
         showToast(t('toastTemplateReplaced'));
@@ -1416,12 +1550,39 @@ function drukBriefAf(){
       }
     });
 
-    $('checkInFrequency').addEventListener('change', updateFrequencyFieldsVisibility);
-    $('enableDailyTime3').addEventListener('change', updateFrequencyFieldsVisibility);
+    const onLiveScheduleChange = () => {
+      updateFrequencyFieldsVisibility();
+      updateStage2Visibility();
+      collectFormValues();
+      if ($('stage2Days')) $('stage2Days').value = state.stage2Days;
+      syncLettersToCurrentSchedule();
+      renderUI();
+    };
+
+    [
+      'checkInFrequency',
+      'checkInWeekday',
+      'checkInDay',
+      'checkInTime',
+      'dailyTime1',
+      'dailyTime2',
+      'enableDailyTime3',
+      'dailyTime3',
+      'enableStage1',
+      'stage1Days',
+      'stage2Days'
+    ].forEach((fieldId) => {
+      const el = $(fieldId);
+      if (el) {
+        el.addEventListener('change', onLiveScheduleChange);
+      }
+    });
+
     $('enableLowBatteryPopup').addEventListener('change', updateLowBatteryVisibility);
-    $('enableStage1').addEventListener('change', updateStage2Visibility);
     $('btnSaveSchedule').addEventListener('click', async () => {
       collectFormValues();
+      if ($('stage2Days')) $('stage2Days').value = state.stage2Days;
+      syncLettersToCurrentSchedule();
       state.status.nextDueDate = computeNextScheduleDue(new Date(), state, false).toISOString();
       state.status.popupShownForDue = '';
       const res = await persistFilesToVault(true);
@@ -1477,6 +1638,7 @@ function drukBriefAf(){
 
     $('btnPreviewStage1').addEventListener('click', () => {
       collectFormValues();
+      syncLettersToCurrentSchedule();
       const ownerLbl = state.ownerName || 'Lifesign-Watcher';
       const content =
         `TO: ${state.beneficiaryEmail || '-'}\n` +
@@ -1488,6 +1650,7 @@ function drukBriefAf(){
 
     $('btnPreviewStage2').addEventListener('click', async () => {
       collectFormValues();
+      syncLettersToCurrentSchedule();
       await persistFilesToVault(false);
       let diskText = state.stage2Text;
       if (isElectron) {
@@ -1572,6 +1735,7 @@ function drukBriefAf(){
 
   async function init() {
     await loadAllConfigAndFiles();
+    syncLettersToCurrentSchedule();
     populateFormFields();
     bindEvents();
     renderUI();

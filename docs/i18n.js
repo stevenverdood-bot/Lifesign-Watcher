@@ -120,11 +120,11 @@ window.LIFE_SIGN_I18N = {
     btnPickFolder: '📁 Andere map kiezen...',
     btnViewFiles: '📂 Map openen',
 
-    secStage1Title: '2. Eerste e-mail na 7 dagen: Welzijnscheck (zonder geheime codes)',
+    secStage1Title: '2. Eerste e-mail na {daysStr}: Welzijnscheck (zonder geheime codes)',
     secStage1Sub: 'Voor het geval u bijvoorbeeld in het ziekenhuis ligt. Deze eerste mail vraagt alleen om even contact met u op te nemen.',
     lblStage1Editor: 'Bericht voor de Welzijnscheck:',
 
-    secStage2Title: '3. Uw Nalatenschapsbrief (met al uw belangrijke gegevens)',
+    secStage2Title: '3. Uw Nalatenschapsbrief na {stage2DaysStr} (met al uw belangrijke gegevens)',
     secStage2Sub: 'Klik op de groene hulpknoppen hieronder om handige invul-stukjes aan uw brief toe te voegen.',
     chipVault: '+ Kluis & Waarden',
     chipDigital: '+ Paswoorden & USB-sticks',
@@ -178,11 +178,11 @@ window.LIFE_SIGN_I18N = {
     chkSafeTest: 'Veilige testmodus: Stuur testmails alleen naar mijn eigen e-mailadres (zodat uw begunstigde nog niets ontvangt tijdens het testen).',
     test1Badge: 'Proef 1',
     test1Title: 'Bekijk de Controle Pop-up',
-    test1Desc: 'Laat nu meteen het maandelijkse controlescherm verschijnen met de grote groene OK-knop.',
+    test1Desc: 'Laat nu meteen het controlescherm verschijnen met de grote groene OK-knop.',
     btnSimPopup: '🔔 Toon Pop-up Nu',
     test2Badge: 'Proef 2',
     test2Title: 'Test Stap 1 (Welzijnscheck-mail)',
-    test2Desc: 'Bekijk het voorbeeld of stuur een echte testmail van de 7-dagen welzijnscheck.',
+    test2Desc: 'Bekijk het voorbeeld of stuur een echte testmail van de welzijnscheck (na {daysStr}).',
     btnPreview1: '👁 Voorbeeld bekijken',
     btnSendTest1: '✉ Stuur Testmail (Stap 1)',
     test3Badge: 'Proef 3',
@@ -257,10 +257,19 @@ window.LIFE_SIGN_I18N = {
     encCopiedMsg: '✔ Brief gekopieerd!',
     encPrintBtn: '🖨 Afdrukken',
 
+    dayOne: '1 dag',
+    daysMany: '{days} dagen',
+    letterSchedMultiDaily: 'dagelijkse controle (om {times})',
+    letterSchedDaily: 'dagelijkse controle (om {time})',
+    letterSchedWeekly: 'wekelijkse controle (op {weekday} om {time})',
+    letterSchedMonthly: 'maandelijkse controle (op dag {day} om {time})',
+    stage1TimingLine: 'Ik heb mijn {schedPhrase} al {daysStr} niet bevestigd.',
+    stage2TimingLine: 'Als je deze brief leest, heb ik mijn {schedPhrase} in Lifesign-Watcher al {daysStr} niet meer kunnen bevestigen en ben ik wellicht overleden.',
+
     defaultStage1:
-      'Beste,\n\nDit is een automatische welzijnsmelding via Lifesign-Watcher.\nIk heb mijn maandelijkse controle al 7 dagen niet bevestigd. Mogelijk lig ik in het ziekenhuis, is mijn telefoon stuk of heb ik hulp nodig.\n\nZou je even telefonisch contact met mij willen opnemen of eens langs willen gaan om te kijken of alles goed met mij gaat?\n\nAlvast heel erg bedankt!',
+      'Beste,\n\nDit is een automatische welzijnsmelding via Lifesign-Watcher.\n{timingLine} Mogelijk lig ik in het ziekenhuis, is mijn telefoon stuk of heb ik hulp nodig.\n\nZou je even telefonisch contact met mij willen opnemen of eens langs willen gaan om te kijken of alles goed met mij gaat?\n\nAlvast heel erg bedankt!',
     defaultStage2Intro:
-      'Beste,\n\nAls je deze brief leest, heb ik mijn maandelijkse Lifesign-Watcher controle niet meer kunnen bevestigen en ben ik wellicht overleden.\n\nIk heb hieronder alle belangrijke gegevens genoteerd zodat jij mijn praktische, financiële en digitale zaken rustig en eenvoudig kunt afhandelen.\n',
+      'Beste,\n\n{timingLine}\n\nIk heb hieronder alle belangrijke gegevens genoteerd zodat jij mijn praktische, financiële en digitale zaken rustig en eenvoudig kunt afhandelen.\n',
     templates: {
       kluis: `\n==================================================\nKLUIS & WAARDEVOLLE DOCUMENTEN IN HUIS\n==================================================\n- Waar staat mijn kluis: [bv. Slaapkamer, onderste kast rechts]\n- Hoe de kluis te openen (code of sleutel): [bv. Code is ... OF sleutel ligt in ...]\n- Wat zit er in de kluis: [bv. Contant geld, belangrijke papieren, USB-stick met paswoorden]\n- Andere belangrijke mappen in huis: [bv. Blauwe map in mijn bureau]\n`,
       digitaal: `\n==================================================\nDIGITALE BAGAGE (PASWOORDEN, USB-STICKS & TOESTELLEN)\n==================================================\n- Wachtwoord / pincode van mijn computer (Mac): [bv. ...]\n- Pincode van mijn gsm (Android): [bv. ...]\n- Waar liggen mijn USB-sticks: [bv. Zilveren USB-stick in de kluis]\n- Wachtwoordkluis / belangrijke accounts: [bv. ...]\n`,
@@ -386,11 +395,11 @@ window.LIFE_SIGN_I18N = {
     btnPickFolder: '📁 Choisir un autre dossier...',
     btnViewFiles: '📂 Ouvrir le dossier',
 
-    secStage1Title: '2. Premier e-mail après 7 jours : Vérification de bien-être (sans codes secrets)',
+    secStage1Title: '2. Premier e-mail après {daysStr} : Vérification de bien-être (sans codes secrets)',
     secStage1Sub: 'Utile en cas d’hospitalisation. Ce premier message demande simplement de vous appeler ou de passer vous voir.',
     lblStage1Editor: 'Texte de l’e-mail de bien-être :',
 
-    secStage2Title: '3. Votre Lettre d’Héritage (avec toutes vos informations importantes)',
+    secStage2Title: '3. Votre Lettre d’Héritage après {stage2DaysStr} (avec toutes vos informations importantes)',
     secStage2Sub: 'Cliquez sur les boutons verts ci-dessous pour ajouter facilement des rubriques prêtes à remplir.',
     chipVault: '+ Coffre-fort & Valeurs',
     chipDigital: '+ Mots de passe & Clés USB',
@@ -442,11 +451,11 @@ window.LIFE_SIGN_I18N = {
     chkSafeTest: 'Mode test sécurisé : Envoyer les e-mails de test uniquement à ma propre adresse e-mail (pour ne pas inquiéter votre bénéficiaire).',
     test1Badge: 'Essai 1',
     test1Title: 'Voir le Pop-up de Contrôle',
-    test1Desc: 'Afficher immédiatement l’écran mensuel avec le grand bouton vert OK.',
+    test1Desc: 'Afficher immédiatement l’écran de contrôle avec le grand bouton vert OK.',
     btnSimPopup: '🔔 Afficher le Pop-up',
     test2Badge: 'Essai 2',
     test2Title: 'Tester Étape 1 (Bien-être)',
-    test2Desc: 'Voir l’aperçu ou recevoir un e-mail de test de la vérification après 7 jours.',
+    test2Desc: 'Voir l’aperçu ou recevoir un e-mail de test de la vérification (après {daysStr}).',
     btnPreview1: '👁 Voir l’aperçu',
     btnSendTest1: '✉ Envoyer e-mail test (Étape 1)',
     test3Badge: 'Essai 3',
@@ -516,10 +525,19 @@ window.LIFE_SIGN_I18N = {
     encCopiedMsg: '✔ Texte copié !',
     encPrintBtn: '🖨 Imprimer',
 
+    dayOne: '1 jour',
+    daysMany: '{days} jours',
+    letterSchedMultiDaily: 'contrôle quotidien (à {times})',
+    letterSchedDaily: 'contrôle quotidien (à {time})',
+    letterSchedWeekly: 'contrôle hebdomadaire (le {weekday} à {time})',
+    letterSchedMonthly: 'contrôle mensuel (le jour {day} à {time})',
+    stage1TimingLine: 'Je n’ai pas confirmé mon {schedPhrase} depuis {daysStr}.',
+    stage2TimingLine: 'Si tu lis cette lettre, c’est que je n’ai plus pu confirmer mon {schedPhrase} Lifesign-Watcher depuis {daysStr} et que je suis probablement décédé(e).',
+
     defaultStage1:
-      'Bonjour,\n\nCeci est un message automatique de bien-être envoyé via Lifesign-Watcher.\nJe n’ai pas confirmé mon contrôle mensuel depuis 7 jours. Il se peut que je sois à l’hôpital, que mon téléphone soit en panne ou que j’aie besoin d’aide.\n\nPourrais-tu m’appeler ou passer chez moi pour vérifier que tout va bien ?\n\nMerci beaucoup !',
+      'Bonjour,\n\nCeci est un message automatique de bien-être envoyé via Lifesign-Watcher.\n{timingLine} Il se peut que je sois à l’hôpital, que mon téléphone soit en panne ou que j’aie besoin d’aide.\n\nPourrais-tu m’appeler ou passer chez moi pour vérifier que tout va bien ?\n\nMerci beaucoup !',
     defaultStage2Intro:
-      'Bonjour,\n\nSi tu lis cette lettre, c’est que je n’ai plus pu confirmer mon contrôle mensuel Lifesign-Watcher et que je suis probablement décédé(e).\n\nJ’ai rassemblé ci-dessous toutes les informations importantes pour te permettre de régler simplement mes affaires pratiques, financières et numériques.\n',
+      'Bonjour,\n\n{timingLine}\n\nJ’ai rassemblé ci-dessous toutes les informations importantes pour te permettre de régler simplement mes affaires pratiques, financières et numériques.\n',
     templates: {
       kluis: `\n==================================================\nCOFFRE-FORT & DOCUMENTS DE VALEUR AU DOMICILE\n==================================================\n- Où se trouve mon coffre-fort : [ex. Chambre, placard inférieur droit]\n- Comment l’ouvrir (code ou clé) : [ex. Code ... OU clé rangée dans ...]\n- Contenu du coffre : [ex. Espèces, documents officiels, clé USB]\n- Autres dossiers importants : [ex. Classeur bleu dans le bureau]\n`,
       digitaal: `\n==================================================\nBAGAGE NUMÉRIQUE (MOTS DE PASSE, CLÉS USB & APPAREILS)\n==================================================\n- Mot de passe ordinateur (Mac) : [ex. ...]\n- Code PIN téléphone (Android) : [ex. ...]\n- Emplacement des clés USB : [ex. Clé USB argentée dans le coffre]\n- Comptes & gestionnaire de mots de passe : [ex. ...]\n`,
@@ -645,11 +663,11 @@ window.LIFE_SIGN_I18N = {
     btnPickFolder: '📁 Anderen Ordner wählen...',
     btnViewFiles: '📂 Ordner öffnen',
 
-    secStage1Title: '2. Erste E-Mail nach 7 Tagen: Wohlfühl-Check (ohne Geheimcodes)',
+    secStage1Title: '2. Erste E-Mail nach {daysStr}: Wohlfühl-Check (ohne Geheimcodes)',
     secStage1Sub: 'Für den Fall, dass Sie z. B. im Krankenhaus liegen. Diese Mail bittet nur darum, kurz nach Ihnen zu schauen.',
     lblStage1Editor: 'Nachricht für den Wohlfühl-Check:',
 
-    secStage2Title: '3. Ihr Nachlassbrief (mit allen wichtigen Angaben)',
+    secStage2Title: '3. Ihr Nachlassbrief nach {stage2DaysStr} (mit allen wichtigen Angaben)',
     secStage2Sub: 'Klicken Sie unten auf die grünen Knöpfe, um fertige Ausfüll-Blöcke in Ihren Brief einzufügen.',
     chipVault: '+ Tresor & Wertsachen',
     chipDigital: '+ Passwörter & USB-Sticks',
@@ -701,11 +719,11 @@ window.LIFE_SIGN_I18N = {
     chkSafeTest: 'Sicherer Testmodus: Testmails nur an meine eigene E-Mail-Adresse senden (damit Ihr Begünstigter beim Testen noch nichts erhält).',
     test1Badge: 'Probe 1',
     test1Title: 'Kontroll-Pop-up ansehen',
-    test1Desc: 'Zeigt sofort das monatliche Kontrollfenster mit dem großen grünen OK-Knopf.',
+    test1Desc: 'Zeigt sofort das Kontrollfenster mit dem großen grünen OK-Knopf.',
     btnSimPopup: '🔔 Pop-up jetzt zeigen',
     test2Badge: 'Probe 2',
     test2Title: 'Stufe 1 testen (Wohlfühl-Mail)',
-    test2Desc: 'Vorschau ansehen oder echte Testmail des 7-Tage-Wohlfühl-Checks senden.',
+    test2Desc: 'Vorschau ansehen oder echte Testmail des Wohlfühl-Checks (nach {daysStr}) senden.',
     btnPreview1: '👁 Vorschau ansehen',
     btnSendTest1: '✉ Testmail senden (Stufe 1)',
     test3Badge: 'Probe 3',
@@ -775,10 +793,19 @@ window.LIFE_SIGN_I18N = {
     encCopiedMsg: '✔ Text kopiert!',
     encPrintBtn: '🖨 Drucken',
 
+    dayOne: '1 Tag',
+    daysMany: '{days} Tagen',
+    letterSchedMultiDaily: 'tägliche Kontrolle (um {times} Uhr)',
+    letterSchedDaily: 'tägliche Kontrolle (um {time} Uhr)',
+    letterSchedWeekly: 'wöchentliche Kontrolle (jeden {weekday} um {time} Uhr)',
+    letterSchedMonthly: 'monatliche Kontrolle (am {day}. um {time} Uhr)',
+    stage1TimingLine: 'Ich habe meine {schedPhrase} seit {daysStr} nicht bestätigt.',
+    stage2TimingLine: 'wenn du diesen Brief liest, konnte ich meine {schedPhrase} in Lifesign-Watcher seit {daysStr} nicht mehr bestätigen und bin vermutlich verstorben.',
+
     defaultStage1:
-      'Hallo,\n\ndies ist eine automatische Wohlfühl-Meldung über Lifesign-Watcher.\nIch habe meine monatliche Kontrolle seit 7 Tagen nicht bestätigt. Möglicherweise bin ich im Krankenhaus, mein Telefon ist defekt oder ich brauche Hilfe.\n\nKönntest du mich bitte kurz anrufen oder bei mir vorbeischauen, um zu sehen, ob alles in Ordnung ist?\n\nVielen herzlichen Dank!',
+      'Hallo,\n\ndies ist eine automatische Wohlfühl-Meldung über Lifesign-Watcher.\n{timingLine} Möglicherweise bin ich im Krankenhaus, mein Telefon ist defekt oder ich brauche Hilfe.\n\nKönntest du mich bitte kurz anrufen oder bei mir vorbeischauen, um zu sehen, ob alles in Ordnung ist?\n\nVielen herzlichen Dank!',
     defaultStage2Intro:
-      'Hallo,\n\nwenn du diesen Brief liest, konnte ich meine monatliche Lifesign-Watcher-Kontrolle nicht mehr bestätigen und bin vermutlich verstorben.\n\nIch habe unten alle wichtigen Angaben aufgeschrieben, damit du meine praktischen, finanziellen und digitalen Angelegenheiten in Ruhe regeln kannst.\n',
+      'Hallo,\n\n{timingLine}\n\nIch habe unten alle wichtigen Angaben aufgeschrieben, damit du meine praktischen, finanziellen und digitalen Angelegenheiten in Ruhe regeln kannst.\n',
     templates: {
       kluis: `\n==================================================\nTRESOR & WICHTIGE UNTERLAGEN IM HAUS\n==================================================\n- Wo steht mein Tresor: [z. B. Schlafzimmer, unterer Schrank rechts]\n- Wie öffnen (Code oder Schlüssel): [z. B. Code ... ODER Schlüssel liegt in ...]\n- Inhalt des Tresors: [z. B. Bargeld, Urkunden, USB-Stick]\n- Weitere Ordner im Haus: [z. B. Blauer Ordner im Schreibtisch]\n`,
       digitaal: `\n==================================================\nDIGITALER NACHLASS (PASSWÖRTER, USB-STICKS & GERÄTE)\n==================================================\n- Passwort Computer (Mac): [z. B. ...]\n- PIN Smartphone (Android): [z. B. ...]\n- Wo liegen meine USB-Sticks: [z. B. Silberner USB-Stick im Tresor]\n- Passwort-Manager & Konten: [z. B. ...]\n`,
@@ -904,11 +931,11 @@ window.LIFE_SIGN_I18N = {
     btnPickFolder: '📁 Choose another folder...',
     btnViewFiles: '📂 Open folder',
 
-    secStage1Title: '2. First email after 7 days: Wellness Check (no secret codes)',
+    secStage1Title: '2. First email after {daysStr}: Wellness Check (no secret codes)',
     secStage1Sub: 'Helpful in case you are in the hospital. This first email simply asks your contact to call or check on you.',
     lblStage1Editor: 'Wellness Check email message:',
 
-    secStage2Title: '3. Your Legacy Letter (with all your important details)',
+    secStage2Title: '3. Your Legacy Letter after {stage2DaysStr} (with all your important details)',
     secStage2Sub: 'Click the green helper buttons below to add ready-to-fill sections to your letter.',
     chipVault: '+ Safe & Valuables',
     chipDigital: '+ Passwords & USB Drives',
@@ -960,11 +987,11 @@ window.LIFE_SIGN_I18N = {
     chkSafeTest: 'Safe test mode: Send test emails only to my own email address (so your beneficiary receives nothing while you are testing).',
     test1Badge: 'Test 1',
     test1Title: 'See the Check-in Pop-up',
-    test1Desc: 'Show the monthly confirmation screen with the big green OK button right now.',
+    test1Desc: 'Show the confirmation screen with the big green OK button right now.',
     btnSimPopup: '🔔 Show Pop-up Now',
     test2Badge: 'Test 2',
     test2Title: 'Test Step 1 (Wellness Email)',
-    test2Desc: 'Preview or send a real test email of the 7-day wellness check.',
+    test2Desc: 'Preview or send a real test email of the wellness check (after {daysStr}).',
     btnPreview1: '👁 Preview',
     btnSendTest1: '✉ Send Test Email (Step 1)',
     test3Badge: 'Test 3',
@@ -1034,10 +1061,19 @@ window.LIFE_SIGN_I18N = {
     encCopiedMsg: '✔ Letter copied!',
     encPrintBtn: '🖨 Print',
 
+    dayOne: '1 day',
+    daysMany: '{days} days',
+    letterSchedMultiDaily: 'daily check-in (at {times})',
+    letterSchedDaily: 'daily check-in (at {time})',
+    letterSchedWeekly: 'weekly check-in (on {weekday} at {time})',
+    letterSchedMonthly: 'monthly check-in (on day {day} at {time})',
+    stage1TimingLine: 'I have not confirmed my {schedPhrase} for {daysStr}.',
+    stage2TimingLine: 'If you are reading this letter, I was no longer able to confirm my {schedPhrase} in Lifesign-Watcher for {daysStr} and have likely passed away.',
+
     defaultStage1:
-      'Hello,\n\nThis is an automated wellness message via Lifesign-Watcher.\nI have not confirmed my monthly check-in for 7 days. I might be in the hospital, my phone may be broken, or I may need help.\n\nCould you please call me or stop by my home to check that everything is alright?\n\nThank you very much!',
+      'Hello,\n\nThis is an automated wellness message via Lifesign-Watcher.\n{timingLine} I might be in the hospital, my phone may be broken, or I may need help.\n\nCould you please call me or stop by my home to check that everything is alright?\n\nThank you very much!',
     defaultStage2Intro:
-      'Hello,\n\nIf you are reading this letter, I was no longer able to confirm my monthly Lifesign-Watcher check-in and have likely passed away.\n\nI wrote down all important details below so you can handle my practical, financial, and digital affairs smoothly.\n',
+      'Hello,\n\n{timingLine}\n\nI wrote down all important details below so you can handle my practical, financial, and digital affairs smoothly.\n',
     templates: {
       kluis: `\n==================================================\nSAFE & IMPORTANT DOCUMENTS AT HOME\n==================================================\n- Where my safe is located: [e.g. Bedroom closet, bottom right]\n- How to open it (code or key): [e.g. Code ... OR key is in ...]\n- Inside the safe: [e.g. Cash, deeds, USB drive with passwords]\n- Other folders at home: [e.g. Blue binder in my desk]\n`,
       digitaal: `\n==================================================\nDIGITAL BAGGAGE (PASSWORDS, USB DRIVES & DEVICES)\n==================================================\n- Computer (Mac) password: [e.g. ...]\n- Phone (Android) PIN: [e.g. ...]\n- Where my USB drives are: [e.g. Silver USB stick inside the safe]\n- Password manager & main accounts: [e.g. ...]\n`,
@@ -1163,11 +1199,11 @@ window.LIFE_SIGN_I18N = {
     btnPickFolder: '📁 Elegir otra carpeta...',
     btnViewFiles: '📂 Abrir carpeta',
 
-    secStage1Title: '2. Primer correo a los 7 días: Comprobación de bienestar (sin códigos)',
+    secStage1Title: '2. Primer correo tras {daysStr}: Comprobación de bienestar (sin códigos)',
     secStage1Sub: 'Pensado por si está en el hospital. Este primer correo solo pide que le llamen o pasen a verle.',
     lblStage1Editor: 'Mensaje del correo de bienestar:',
 
-    secStage2Title: '3. Su Carta de Legado (con todos sus datos importantes)',
+    secStage2Title: '3. Su Carta de Legado tras {stage2DaysStr} (con todos sus datos importantes)',
     secStage2Sub: 'Pulse los botones verdes de abajo para añadir secciones fáciles de rellenar.',
     chipVault: '+ Caja fuerte y Valores',
     chipDigital: '+ Contraseñas y USB',
@@ -1219,11 +1255,11 @@ window.LIFE_SIGN_I18N = {
     chkSafeTest: 'Modo prueba seguro: Enviar correos de prueba solo a mi propio correo (para no alarmar a su beneficiario).',
     test1Badge: 'Prueba 1',
     test1Title: 'Ver Aviso de Control',
-    test1Desc: 'Mostrar ahora mismo la pantalla mensual con el botón verde grande OK.',
+    test1Desc: 'Mostrar ahora mismo la pantalla de control con el botón verde grande OK.',
     btnSimPopup: '🔔 Mostrar Aviso Ahora',
     test2Badge: 'Prueba 2',
     test2Title: 'Probar Paso 1 (Bienestar)',
-    test2Desc: 'Ver vista previa o enviar un correo de prueba de la comprobación a los 7 días.',
+    test2Desc: 'Ver vista previa o enviar un correo de prueba de la comprobación (tras {daysStr}).',
     btnPreview1: '👁 Vista previa',
     btnSendTest1: '✉ Enviar correo prueba (Paso 1)',
     test3Badge: 'Prueba 3',
@@ -1293,10 +1329,19 @@ window.LIFE_SIGN_I18N = {
     encCopiedMsg: '✔ ¡Texto copiado!',
     encPrintBtn: '🖨 Imprimir',
 
+    dayOne: '1 día',
+    daysMany: '{days} días',
+    letterSchedMultiDaily: 'control diario (a las {times})',
+    letterSchedDaily: 'control diario (a las {time})',
+    letterSchedWeekly: 'control semanal (el {weekday} a las {time})',
+    letterSchedMonthly: 'control mensual (el día {day} a las {time})',
+    stage1TimingLine: 'Llevo {daysStr} sin confirmar mi {schedPhrase}.',
+    stage2TimingLine: 'Si estás leyendo esta carta, significa que llevo {daysStr} sin poder confirmar mi {schedPhrase} de Lifesign-Watcher y probablemente haya fallecido.',
+
     defaultStage1:
-      'Hola,\n\nEste es un mensaje automático de bienestar enviado mediante Lifesign-Watcher.\nLlevo 7 días sin confirmar mi control mensual. Es posible que esté en el hospital, que mi teléfono se haya estropeado o que necesite ayuda.\n\n¿Podrías llamarme o pasar por casa para comprobar que todo está bien?\n\n¡Muchas gracias!',
+      'Hola,\n\nEste es un mensaje automático de bienestar enviado mediante Lifesign-Watcher.\n{timingLine} Es posible que esté en el hospital, que mi teléfono se haya estropeado o que necesite ayuda.\n\n¿Podrías llamarme o pasar por casa para comprobar que todo está bien?\n\n¡Muchas gracias!',
     defaultStage2Intro:
-      'Hola,\n\nSi estás leyendo esta carta, significa que ya no he podido confirmar mi control mensual de Lifesign-Watcher y probablemente haya fallecido.\n\nHe dejado anotados abajo todos los datos importantes para que puedas gestionar mis asuntos prácticos, financieros y digitales con tranquilidad.\n',
+      'Hola,\n\n{timingLine}\n\nHe dejado anotados abajo todos los datos importantes para que puedas gestionar mis asuntos prácticos, financieros y digitales con tranquilidad.\n',
     templates: {
       kluis: `\n==================================================\nCAJA FUERTE Y DOCUMENTOS DE VALOR EN CASA\n==================================================\n- Dónde está mi caja fuerte: [ej. Dormitorio, armario inferior derecho]\n- Cómo abrirla (código o llave): [ej. Código ... O llave en ...]\n- Contenido: [ej. Efectivo, escrituras, memoria USB]\n- Otras carpetas importantes: [ej. Carpeta azul en mi escritorio]\n`,
       digitaal: `\n==================================================\nEQUIPAJE DIGITAL (CONTRASEÑAS, USB Y DISPOSITIVOS)\n==================================================\n- Contraseña ordenador (Mac): [ej. ...]\n- PIN teléfono (Android): [ej. ...]\n- Dónde están mis memorias USB: [ej. USB plateado en la caja fuerte]\n- Gestor de contraseñas y cuentas: [ej. ...]\n`,

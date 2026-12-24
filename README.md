@@ -1,4 +1,4 @@
-# 💚 Lifesign-Watcher (`v1.5`)
+# 💚 Lifesign-Watcher (`v1.6`)
 
 **Persoonlijke Digitale Nalatenschap & Welzijnswachter** voor alleenstaanden — beschikbaar voor **macOS**, **Android**, **iPhone / iPad** en **Web** in **5 talen** (*Nederlands, Français, Deutsch, English, Español*).
 
