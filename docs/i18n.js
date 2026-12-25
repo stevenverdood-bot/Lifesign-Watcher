@@ -132,6 +132,7 @@ window.LIFE_SIGN_I18N = {
     chipNotary: '+ Notaris, Bank & Uitvaart',
     chipSubs: '+ Abonnementen stopzetten',
     chipFarewell: '+ Persoonlijk Afscheidswoord',
+    chipDisclaimer: '+ Wettelijke Opmerking (Erfenis & Fiscus)',
     btnLoadLangTemplate: '↺ Standaard voorbeeldbrief laden',
     lblStage2Editor: 'Uw volledige brief voor uw begunstigde:',
 
@@ -276,7 +277,8 @@ window.LIFE_SIGN_I18N = {
       huisdieren: `\n==================================================\nDRINGENDE ZORG: HUISDIEREN & RESERVESLEUTEL WONING\n==================================================\n- Huisdier(en) die zorg nodig hebben: [bv. Mijn kat ... / geen huisdieren]\n- Wie heeft een reservesleutel van mijn woning: [bv. Buur op nr. 14, tel: ...]\n- Dierenarts / opvang: [bv. ...]\n`,
       notaris: `\n==================================================\nNOTARIS, BANKEN & UITVAARTWENSEN\n==================================================\n- Mijn notaris: [bv. Notaris ..., adres ..., tel ...]\n- Testament / wilsbeschikking: [bv. Ligt bij de notaris / in de kluis]\n- Uitvaartverzekering & mijn wensen: [bv. Polisnummer ..., wensen ...]\n- Mijn bank(en): [bv. Rekeningen bij ...]\n`,
       abonnementen: `\n==================================================\nABONNEMENTEN & CONTRACTEN OM STOP TE ZETTEN\n==================================================\n- Woning / Verhuurder / Syndicus: [bv. ...]\n- Elektriciteit, Gas & Water: [bv. ...]\n- Internet & Telefoon: [bv. ...]\n- Overige abonnementen: [bv. ...]\n`,
-      afscheid: `\n==================================================\nPERSOONLIJK WOORD VAN DANK\n==================================================\nLieve [Naam],\n\nDankjewel dat jij de moeite neemt om alles netjes voor mij af te handelen. Ik waardeer dat enorm.\n\nHartelijke groet,\n`
+      afscheid: `\n==================================================\nPERSOONLIJK WOORD VAN DANK\n==================================================\nLieve [Naam],\n\nDankjewel dat jij de moeite neemt om alles netjes voor mij af te handelen. Ik waardeer dat enorm.\n\nHartelijke groet,\n`,
+      disclaimer: `\n==================================================\nBELANGRIJKE WETTELIJKE OPMERKING (ERFENIS & BELASTINGEN)\n==================================================\nLet op voor wie deze brief ontvangt:\nDeze brief is bedoeld om praktische informatie te delen, maar vervangt géén officieel testament. Wanneer je toegang krijgt tot de woning, de kluis of andere goederen van de overledene, houd dan altijd rekening met de wettelijke regels van het land waarin de overledene woonde.\n\nAls begunstigde mag je nooit zomaar geld, waardevolle spullen of goederen uit het huis of de kluis meenemen of houden zonder de erfenis (nalatenschap) officieel aan te geven bij de notaris en de belastingdienst (fiscus). In de meeste landen moeten er namelijk erfenisrechten (erfbelasting / successierechten) betaald worden op wat men als begunstigde van een overledene krijgt. Raadpleeg bij twijfel altijd eerst een notaris voordat je goederen verplaatst of verdeelt.\n`
     }
   },
 
@@ -407,6 +409,7 @@ window.LIFE_SIGN_I18N = {
     chipNotary: '+ Notaire, Banque & Obsèques',
     chipSubs: '+ Abonnements à résilier',
     chipFarewell: '+ Mot personnel d’adieu',
+    chipDisclaimer: '+ Avertissement légal (Succession & Impôts)',
     btnLoadLangTemplate: '↺ Charger la lettre modèle standard',
     lblStage2Editor: 'Votre lettre complète pour votre bénéficiaire :',
 
@@ -544,7 +547,8 @@ window.LIFE_SIGN_I18N = {
       huisdieren: `\n==================================================\nSOINS URGENTS : ANIMAUX & DOUBLE DES CLÉS\n==================================================\n- Animal/animaux à prendre en charge : [ex. Mon chat ... / aucun]\n- Qui détient un double des clés : [ex. Voisine n° 14, tél : ...]\n- Vétérinaire : [ex. ...]\n`,
       notaris: `\n==================================================\nNOTAIRE, BANQUES & SOUHAITS D’OBSÈQUES\n==================================================\n- Mon notaire : [ex. Étude ..., tél ...]\n- Testament : [ex. Chez le notaire / dans le coffre]\n- Assurance obsèques & souhaits : [ex. ...]\n- Mes banques : [ex. ...]\n`,
       abonnementen: `\n==================================================\nABONNEMENTS & CONTRATS À RÉSILIER\n==================================================\n- Logement / Bailleur / Syndic : [ex. ...]\n- Électricité, Gaz & Eau : [ex. ...]\n- Internet & Téléphone : [ex. ...]\n- Autres abonnements : [ex. ...]\n`,
-      afscheid: `\n==================================================\nMOT PERSONNEL DE REMERCIEMENT\n==================================================\nCher/Chère [Nom],\n\nMerci infiniment de prendre soin de régler mes affaires. Je t’en suis profondément reconnaissant(e).\n\nAffectueusement,\n`
+      afscheid: `\n==================================================\nMOT PERSONNEL DE REMERCIEMENT\n==================================================\nCher/Chère [Nom],\n\nMerci infiniment de prendre soin de régler mes affaires. Je t’en suis profondément reconnaissant(e).\n\nAffectueusement,\n`,
+      disclaimer: `\n==================================================\nAVERTISSEMENT LÉGAL IMPORTANT (SUCCESSION & IMPÔTS)\n==================================================\nInformation importante pour la personne qui reçoit cette lettre :\nCette lettre a pour but de transmettre des informations pratiques, mais ne remplace pas un testament officiel. Si vous accédez au domicile, au coffre-fort ou aux biens de la personne décédée, tenez toujours compte des règles légales du pays dans lequel résidait le défunt.\n\nEn tant que bénéficiaire, vous ne pouvez jamais simplement prendre ou garder de l’argent ou des biens (de la maison ou du coffre-fort) sans déclarer officiellement l’héritage (la succession) auprès d’un notaire et de l’administration fiscale (le fisc / les impôts). Dans la plupart des pays, des droits de succession (impôts sur l’héritage) doivent être payés sur ce que l’on reçoit d’une personne décédée. En cas de doute, consultez toujours d’abord un notaire avant de déplacer ou de partager des biens.\n`
     }
   },
 
@@ -675,6 +679,7 @@ window.LIFE_SIGN_I18N = {
     chipNotary: '+ Notar, Bank & Bestattung',
     chipSubs: '+ Verträge kündigen',
     chipFarewell: '+ Persönliches Abschiedswort',
+    chipDisclaimer: '+ Rechtlicher Hinweis (Erbschaft & Steuer)',
     btnLoadLangTemplate: '↺ Standard-Musterbrief laden',
     lblStage2Editor: 'Ihr vollständiger Brief für Ihren Begünstigten:',
 
@@ -812,7 +817,8 @@ window.LIFE_SIGN_I18N = {
       huisdieren: `\n==================================================\nDRINGENDE VERSORGUNG: HAUSTIERE & ERSATZSCHLÜSSEL\n==================================================\n- Haustier(e): [z. B. Meine Katze ... / keine]\n- Wer hat einen Ersatzschlüssel: [z. B. Nachbar Nr. 14, Tel.: ...]\n- Tierarzt: [z. B. ...]\n`,
       notaris: `\n==================================================\nNOTAR, BANKEN & BESTATTUNGSWÜNSCHE\n==================================================\n- Mein Notar: [z. B. Notariat ..., Tel. ...]\n- Testament: [z. B. Beim Notar / im Tresor]\n- Bestattungswünsche: [z. B. ...]\n- Meine Bank(en): [z. B. ...]\n`,
       abonnementen: `\n==================================================\nVERTRÄGE & ABONNEMENTS ZUM KÜNDIGEN\n==================================================\n- Wohnung / Vermieter: [z. B. ...]\n- Strom, Gas & Wasser: [z. B. ...]\n- Internet & Telefon: [z. B. ...]\n- Sonstige Abos: [z. B. ...]\n`,
-      afscheid: `\n==================================================\nPERSÖNLICHES DANKESWORT\n==================================================\nLiebe(r) [Name],\n\nvielen Dank, dass du dir die Zeit nimmst, alles für mich zu regeln. Das bedeutet mir sehr viel.\n\nHerzliche Grüße,\n`
+      afscheid: `\n==================================================\nPERSÖNLICHES DANKESWORT\n==================================================\nLiebe(r) [Name],\n\nvielen Dank, dass du dir die Zeit nimmst, alles für mich zu regeln. Das bedeutet mir sehr viel.\n\nHerzliche Grüße,\n`,
+      disclaimer: `\n==================================================\nWICHTIGER RECHTLICHER HINWEIS (ERBSCHAFT & STEUERN)\n==================================================\nWichtiger Hinweis für die Person, die diesen Brief erhält:\nDieser Brief dient zur Weitergabe praktischer Informationen, ersetzt jedoch kein offizielles Testament. Wenn Sie Zugang zum Haus, zum Tresor oder zu anderen Gütern der verstorbenen Person erhalten, beachten Sie bitte stets die gesetzlichen Vorschriften des Landes, in dem die verstorbene Person gewohnt hat.\n\nAls Begünstigter dürfen Sie niemals einfach Geld, Wertgegenstände oder Güter aus der Wohnung oder dem Tresor an sich nehmen, ohne das Erbe (den Nachlass) offiziell beim Notar bzw. beim Finanzamt (Steuerbehörde) anzugeben. In den meisten Ländern muss auf das, was man als Begünstigter von einer verstorbenen Person erhält, Erbschaftsteuer gezahlt werden. Wenden Sie sich im Zweifelsfall immer zuerst an einen Notar, bevor Sie Gegenstände mitnehmen oder aufteilen.\n`
     }
   },
 
@@ -943,6 +949,7 @@ window.LIFE_SIGN_I18N = {
     chipNotary: '+ Notary, Bank & Funeral',
     chipSubs: '+ Subscriptions to Cancel',
     chipFarewell: '+ Personal Farewell',
+    chipDisclaimer: '+ Legal Notice (Inheritance & Taxes)',
     btnLoadLangTemplate: '↺ Load sample letter',
     lblStage2Editor: 'Your complete letter for your beneficiary:',
 
@@ -1080,7 +1087,8 @@ window.LIFE_SIGN_I18N = {
       huisdieren: `\n==================================================\nURGENT CARE: PETS & SPARE HOUSE KEY\n==================================================\n- Pet(s) needing care: [e.g. My cat ... / none]\n- Who holds a spare house key: [e.g. Neighbour at #14, tel: ...]\n- Veterinarian: [e.g. ...]\n`,
       notaris: `\n==================================================\nNOTARY / LAWYER, BANKS & FUNERAL WISHES\n==================================================\n- My notary / lawyer: [e.g. ...]\n- My will: [e.g. With the notary / in the safe]\n- Funeral insurance & wishes: [e.g. ...]\n- My bank(s): [e.g. ...]\n`,
       abonnementen: `\n==================================================\nSUBSCRIPTIONS & CONTRACTS TO CANCEL\n==================================================\n- Housing / Landlord: [e.g. ...]\n- Electricity, Gas & Water: [e.g. ...]\n- Internet & Phone: [e.g. ...]\n- Other subscriptions: [e.g. ...]\n`,
-      afscheid: `\n==================================================\nPERSONAL THANK YOU\n==================================================\nDear [Name],\n\nThank you so much for taking care of everything for me. I truly appreciate it.\n\nWarm regards,\n`
+      afscheid: `\n==================================================\nPERSONAL THANK YOU\n==================================================\nDear [Name],\n\nThank you so much for taking care of everything for me. I truly appreciate it.\n\nWarm regards,\n`,
+      disclaimer: `\n==================================================\nIMPORTANT LEGAL NOTICE (INHERITANCE & TAXES)\n==================================================\nImportant note for the person receiving this letter:\nThis letter is meant to share practical information and does not replace an official legal will. If you gain access to the home, safe, or other belongings of the deceased, you must always follow the legal rules of the country where the deceased lived.\n\nAs a beneficiary, you may never simply take or keep money, valuables, or property from the house or safe without officially declaring the inheritance (estate) to the tax authorities and a notary or probate office. In most countries, inheritance tax (estate duty) must be paid on what a beneficiary receives from a deceased person. When in doubt, always consult a notary or legal advisor first before removing or distributing any belongings.\n`
     }
   },
 
@@ -1211,6 +1219,7 @@ window.LIFE_SIGN_I18N = {
     chipNotary: '+ Notario, Banco y Funeral',
     chipSubs: '+ Cancelar suscripciones',
     chipFarewell: '+ Palabras de despedida',
+    chipDisclaimer: '+ Aviso legal (Herencia e Impuestos)',
     btnLoadLangTemplate: '↺ Cargar carta modelo',
     lblStage2Editor: 'Su carta completa para su beneficiario:',
 
@@ -1348,7 +1357,8 @@ window.LIFE_SIGN_I18N = {
       huisdieren: `\n==================================================\nCUIDADO URGENTE: MASCOTAS Y LLAVE DE REPUESTO\n==================================================\n- Mascota(s): [ej. Mi gato ... / ninguna]\n- Quién tiene llave de repuesto: [ej. Vecina n.º 14, tel.: ...]\n- Veterinario: [ej. ...]\n`,
       notaris: `\n==================================================\nNOTARIO, BANCOS Y DESEOS FUNERARIOS\n==================================================\n- Mi notario: [ej. ...]\n- Testamento: [ej. En la notaría / en la caja fuerte]\n- Seguro y deseos funerarios: [ej. ...]\n- Mis bancos: [ej. ...]\n`,
       abonnementen: `\n==================================================\nSUSCRIPCIONES Y CONTRATOS A CANCELAR\n==================================================\n- Vivienda / Arrendador: [ej. ...]\n- Luz, Gas y Agua: [ej. ...]\n- Internet y Teléfono: [ej. ...]\n- Otras suscripciones: [ej. ...]\n`,
-      afscheid: `\n==================================================\nPALABRAS DE AGRADECIMIENTO\n==================================================\nQuerido/a [Nombre],\n\nMuchas gracias por ocuparte de todo por mí. Te lo agradezco de corazón.\n\nUn fuerte abrazo,\n`
+      afscheid: `\n==================================================\nPALABRAS DE AGRADECIMIENTO\n==================================================\nQuerido/a [Nombre],\n\nMuchas gracias por ocuparte de todo por mí. Te lo agradezco de corazón.\n\nUn fuerte abrazo,\n`,
+      disclaimer: `\n==================================================\nAVISO LEGAL IMPORTANTE (HERENCIA E IMPUESTOS)\n==================================================\nNota importante para la persona que reciba esta carta:\nEsta carta tiene como finalidad compartir información práctica, pero no sustituye a un testamento oficial. Si obtiene acceso a la vivienda, la caja fuerte u otros bienes de la persona fallecida, debe respetar siempre las normas legales del país donde residía la persona fallecida.\n\nComo beneficiario, nunca debe tomar ni quedarse directamente con dinero, objetos de valor o bienes de la casa o de la caja fuerte sin declarar oficialmente la herencia ante un notario y la administración tributaria (Hacienda / el fisco). En la mayoría de los países hay que pagar impuestos de sucesiones sobre lo que se recibe como beneficiario de una persona fallecida. En caso de duda, consulte siempre primero a un notario antes de retirar o repartir cualquier bien.\n`
     }
   }
 };

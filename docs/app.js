@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.8' of 'v2.0'):
-  const APP_VERSION = 'v1.8';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.9' of 'v2.0'):
+  const APP_VERSION = 'v1.9';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -142,10 +142,15 @@
     return formatTemplate(d.defaultStage1, { timingLine: buildStage1TimingLine(langCode, cfg) });
   }
 
-  function buildDefaultStage2(langCode, cfg) {
+  function buildDefaultStage2Legacy(langCode, cfg) {
     const d = I18N[langCode] || I18N.nl;
     const intro = formatTemplate(d.defaultStage2Intro, { timingLine: buildStage2TimingLine(langCode, cfg) });
     return intro + d.templates.kluis + d.templates.digitaal + d.templates.notaris;
+  }
+
+  function buildDefaultStage2(langCode, cfg) {
+    const d = I18N[langCode] || I18N.nl;
+    return buildDefaultStage2Legacy(langCode, cfg) + (d.templates.disclaimer || '');
   }
 
   const STAGE1_TIMING_PATTERNS = [
@@ -195,7 +200,10 @@
     return SUPPORTED_LANGS.some((code) => {
       if (!I18N[code]) return false;
       const normalized = updateTimingSentenceInText(trimmed, false, code, c);
-      return buildDefaultStage2(code, c).trim() === normalized;
+      return (
+        buildDefaultStage2(code, c).trim() === normalized ||
+        buildDefaultStage2Legacy(code, c).trim() === normalized
+      );
     });
   }
 

@@ -43,7 +43,10 @@ const MAIL_I18N = {
       '<strong>⚠️ Belangrijk bij de bijlage:</strong> Klik in uw mailprogramma <u>niet</u> rechtstreeks op de bijlage ("Voorvertoning"), want mailprogramma’s blokkeren daar het invulvakje en tonen dan enkel onleesbare beveiligingscode.<br>' +
       'Klik bij de bijlage <code>LifeSign_Dossier.html</code> eerst op <strong>Downloaden / Opslaan (⬇)</strong> en <strong>dubbelklik</strong> daarna op het gedownloade bestand in uw map <em>Downloads</em>.',
     s2IntroTxt:
-      'Beste {ben},\n\nU ontvangt deze e-mail omdat {owner} u heeft aangeduid als begunstigde in Lifesign-Watcher en zijn/haar controle niet meer heeft bevestigd.\n\nMANIER 1 (Aanbevolen - open direct in uw browser):\n{openUrl}\n\nMANIER 2 (Via de bijlage LifeSign_Dossier.html):\nBELANGRIJK: Klik NIET op "Voorvertoning" in uw mailprogramma (dan ziet u enkel onleesbare code), maar klik op DOWNLOADEN / OPSLAAN en dubbelklik daarna op het gedownloade bestand LifeSign_Dossier.html in uw map Downloads.\n\nVul daarna de persoonlijke ontsleutelcode in die {owner} voor u heeft bewaard.',
+      'Beste {ben},\n\nU ontvangt deze e-mail omdat {owner} u heeft aangeduid als begunstigde in Lifesign-Watcher en zijn/haar controle niet meer heeft bevestigd.\n\nMANIER 1 (Aanbevolen - open direct in uw browser):\n{openUrl}\n\nMANIER 2 (Via de bijlage LifeSign_Dossier.html):\nBELANGRIJK: Klik NIET op "Voorvertoning" in uw mailprogramma (dan ziet u enkel onleesbare code), maar klik op DOWNLOADEN / OPSLAAN en dubbelklik daarna op het gedownloade bestand LifeSign_Dossier.html in uw map Downloads.\n\nVul daarna de persoonlijke ontsleutelcode in die {owner} voor u heeft bewaard.\n\nBELANGRIJKE WETTELIJKE OPMERKING (ERFENIS & BELASTINGEN):\nWanneer u toegang krijgt tot de woning, kluis of goederen van de overledene, houd dan altijd rekening met de wettelijke regels van het land waarin de overledene woonde. U mag als begunstigde nooit zomaar geld of goederen meenemen zonder de erfenis officieel aan te geven bij de notaris en de belastingdienst (fiscus). In de meeste landen moeten er erfenisrechten (erfbelasting) betaald worden op wat u ontvangt.',
+    s2LegalHtml:
+      '<strong>⚖️ Belangrijke wettelijke opmerking (erfenis &amp; belastingen):</strong><br>' +
+      'Wanneer u toegang krijgt tot de woning, de kluis of andere goederen van de overledene, houd dan altijd rekening met de wettelijke regels van het land waarin de overledene woonde. U mag als begunstigde nooit zomaar geld of goederen meenemen zonder de erfenis officieel aan te geven bij een notaris en de belastingdienst (fiscus). In de meeste landen moeten er namelijk erfenisrechten (erfbelasting / successierechten) betaald worden op wat men uit een nalatenschap krijgt.',
     dossierInvalid: 'Ongeldige of verlopen dossier-link. Gebruik het bijgevoegde bestand LifeSign_Dossier.html uit uw e-mail (eerst downloaden en dan dubbelklikken).'
   },
   fr: {
@@ -68,7 +71,10 @@ const MAIL_I18N = {
       '<strong>⚠️ Important pour la pièce jointe :</strong> Ne cliquez <u>pas</u> directement sur l’aperçu dans votre messagerie (les messageries bloquent le champ de saisie et affichent du texte illisible).<br>' +
       'Cliquez d’abord sur <strong>Télécharger / Enregistrer (⬇)</strong> sur le fichier <code>LifeSign_Dossier.html</code>, puis <strong>double-cliquez</strong> sur le fichier téléchargé dans votre dossier <em>Téléchargements</em>.',
     s2IntroTxt:
-      'Bonjour {ben},\n\nVous recevez cet e-mail car {owner} vous a désigné(e) comme bénéficiaire dans Lifesign-Watcher.\n\nMÉTHODE 1 (Recommandée - ouvrir directement dans le navigateur) :\n{openUrl}\n\nMÉTHODE 2 (Pièce jointe LifeSign_Dossier.html) :\nIMPORTANT : Ne cliquez PAS sur l’aperçu dans votre messagerie (texte illisible), mais cliquez sur TÉLÉCHARGER puis double-cliquez sur le fichier téléchargé.\n\nSaisissez ensuite le code personnel laissé par {owner}.',
+      'Bonjour {ben},\n\nVous recevez cet e-mail car {owner} vous a désigné(e) comme bénéficiaire dans Lifesign-Watcher.\n\nMÉTHODE 1 (Recommandée - ouvrir directement dans le navigateur) :\n{openUrl}\n\nMÉTHODE 2 (Pièce jointe LifeSign_Dossier.html) :\nIMPORTANT : Ne cliquez PAS sur l’aperçu dans votre messagerie (texte illisible), mais cliquez sur TÉLÉCHARGER puis double-cliquez sur le fichier téléchargé.\n\nSaisissez ensuite le code personnel laissé par {owner}.\n\nAVERTISSEMENT LÉGAL (SUCCESSION & IMPÔTS) :\nSi vous accédez au domicile, au coffre-fort ou aux biens du défunt, respectez toujours les règles légales de son pays de résidence. Vous ne pouvez jamais simplement prendre des biens sans déclarer officiellement l’héritage au notaire et à l’administration fiscale (des droits de succession sont dus dans la plupart des pays).',
+    s2LegalHtml:
+      '<strong>⚖️ Avertissement légal important (succession &amp; impôts) :</strong><br>' +
+      'Si vous accédez au domicile, au coffre-fort ou aux biens de la personne décédée, tenez toujours compte des règles légales du pays où résidait le défunt. En tant que bénéficiaire, vous ne pouvez jamais simplement prendre de l’argent ou des biens sans déclarer officiellement l’héritage auprès d’un notaire et de l’administration fiscale (les impôts). Dans la plupart des pays, des droits de succession doivent être payés sur ce que l’on reçoit.',
     dossierInvalid: 'Lien de dossier invalide. Veuillez télécharger la pièce jointe LifeSign_Dossier.html depuis l’e-mail puis double-cliquer dessus.'
   },
   de: {
@@ -93,7 +99,10 @@ const MAIL_I18N = {
       '<strong>⚠️ Wichtig zum Anhang:</strong> Klicken Sie in Ihrem E-Mail-Programm <u>nicht</u> direkt auf die Dateivorschau (E-Mail-Programme blockieren dort das Eingabefeld und zeigen nur unleserlichen Sicherheitscode).<br>' +
       'Klicken Sie beim Anhang <code>LifeSign_Dossier.html</code> zuerst auf <strong>Herunterladen / Speichern (⬇)</strong> und <strong>doppelklicken</strong> Sie danach auf die heruntergeladene Datei in Ihrem Ordner <em>Downloads</em>.',
     s2IntroTxt:
-      'Hallo {ben},\n\nSie erhalten diese E-Mail, weil {owner} Sie in Lifesign-Watcher als Begünstigten eingetragen hat.\n\nMETHODE 1 (Empfohlen - direkt im Browser öffnen):\n{openUrl}\n\nMETHODE 2 (Anhang LifeSign_Dossier.html):\nWICHTIG: Öffnen Sie den Anhang NICHT in der E-Mail-Vorschau (unleserlicher Code), sondern klicken Sie auf HERUNTERLADEN und doppelklicken Sie danach auf die Datei in Ihrem Ordner Downloads.\n\nGeben Sie anschließend den persönlichen Code von {owner} ein.',
+      'Hallo {ben},\n\nSie erhalten diese E-Mail, weil {owner} Sie in Lifesign-Watcher als Begünstigten eingetragen hat.\n\nMETHODE 1 (Empfohlen - direkt im Browser öffnen):\n{openUrl}\n\nMETHODE 2 (Anhang LifeSign_Dossier.html):\nWICHTIG: Öffnen Sie den Anhang NICHT in der E-Mail-Vorschau (unleserlicher Code), sondern klicken Sie auf HERUNTERLADEN und doppelklicken Sie danach auf die Datei in Ihrem Ordner Downloads.\n\nGeben Sie anschließend den persönlichen Code von {owner} ein.\n\nWICHTIGER RECHTLICHER HINWEIS (ERBSCHAFT & STEUERN):\nWenn Sie Zugang zum Haus, Tresor oder zu anderen Gütern der verstorbenen Person erhalten, beachten Sie stets die gesetzlichen Vorschriften des Wohnsitzlandes. Als Begünstigter dürfen Sie niemals einfach Güter an sich nehmen, ohne das Erbe offiziell beim Notar bzw. Finanzamt anzugeben (in den meisten Ländern fällt Erbschaftsteuer an).',
+    s2LegalHtml:
+      '<strong>⚖️ Wichtiger rechtlicher Hinweis (Erbschaft &amp; Steuern):</strong><br>' +
+      'Wenn Sie Zugang zur Wohnung, zum Tresor oder zu anderen Gütern der verstorbenen Person erhalten, beachten Sie stets die gesetzlichen Vorschriften des Landes, in dem die verstorbene Person gewohnt hat. Als Begünstigter dürfen Sie niemals einfach Geld oder Güter an sich nehmen, ohne das Erbe offiziell beim Notar bzw. beim Finanzamt anzugeben. In den meisten Ländern fällt auf Erbschaften Erbschaftsteuer an.',
     dossierInvalid: 'Ungültiger Dossier-Link. Bitte laden Sie den Anhang LifeSign_Dossier.html aus Ihrer E-Mail herunter und doppelklicken Sie darauf.'
   },
   en: {
@@ -118,7 +127,10 @@ const MAIL_I18N = {
       '<strong>⚠️ Important regarding the attachment:</strong> Do <u>not</u> click the attachment preview directly inside your email app (email apps block the unlock box and display unreadable raw code).<br>' +
       'First click <strong>Download / Save (⬇)</strong> on <code>LifeSign_Dossier.html</code>, and then <strong>double-click</strong> the downloaded file in your <em>Downloads</em> folder.',
     s2IntroTxt:
-      'Dear {ben},\n\nYou are receiving this email because {owner} designated you as their beneficiary in Lifesign-Watcher.\n\nOPTION 1 (Recommended - open directly in your browser):\n{openUrl}\n\nOPTION 2 (Attached file LifeSign_Dossier.html):\nIMPORTANT: Do NOT open the attachment inside your email preview (it will only show raw encrypted code). First click DOWNLOAD / SAVE and then double-click the downloaded file in your Downloads folder.\n\nThen enter the personal unlock code left by {owner}.',
+      'Dear {ben},\n\nYou are receiving this email because {owner} designated you as their beneficiary in Lifesign-Watcher.\n\nOPTION 1 (Recommended - open directly in your browser):\n{openUrl}\n\nOPTION 2 (Attached file LifeSign_Dossier.html):\nIMPORTANT: Do NOT open the attachment inside your email preview (it will only show raw encrypted code). First click DOWNLOAD / SAVE and then double-click the downloaded file in your Downloads folder.\n\nThen enter the personal unlock code left by {owner}.\n\nIMPORTANT LEGAL NOTICE (INHERITANCE & TAXES):\nIf you gain access to the home, safe, or belongings of the deceased, always follow the legal rules of the country where the deceased lived. As a beneficiary, you may never simply take property without officially declaring the inheritance to the tax authorities and a notary/probate office (inheritance tax applies in most countries).',
+    s2LegalHtml:
+      '<strong>⚖️ Important legal notice (inheritance &amp; taxes):</strong><br>' +
+      'If you gain access to the home, safe, or other belongings of the deceased, always follow the legal rules of the country where the deceased lived. As a beneficiary, you may never simply take money or belongings without officially declaring the inheritance (estate) to the tax authorities and a notary or probate office. In most countries, inheritance tax must be paid on what you receive.',
     dossierInvalid: 'Invalid dossier link. Please download the attached LifeSign_Dossier.html file from your email and double-click it.'
   },
   es: {
@@ -143,7 +155,10 @@ const MAIL_I18N = {
       '<strong>⚠️ Importante sobre el archivo adjunto:</strong> <u>No</u> abra la vista previa directamente dentro de su correo (los programas de correo bloquean la casilla de código y muestran texto ilegible).<br>' +
       'Pulse primero en <strong>Descargar / Guardar (⬇)</strong> en el archivo <code>LifeSign_Dossier.html</code> y después haga <strong>doble clic</strong> en el archivo descargado en su carpeta <em>Descargas</em>.',
     s2IntroTxt:
-      'Hola {ben},\n\nRecibe este correo porque {owner} le designó como beneficiario en Lifesign-Watcher.\n\nOPCIÓN 1 (Recomendada - abrir directamente en su navegador):\n{openUrl}\n\nOPCIÓN 2 (Archivo adjunto LifeSign_Dossier.html):\nIMPORTANTE: NO abra la vista previa en su correo (verá texto ilegible). Primero DESCARGUE el archivo y luego haga doble clic sobre él en su carpeta Descargas.\n\nDespués introduzca el código personal dejado por {owner}.',
+      'Hola {ben},\n\nRecibe este correo porque {owner} le designó como beneficiario en Lifesign-Watcher.\n\nOPCIÓN 1 (Recomendada - abrir directamente en su navegador):\n{openUrl}\n\nOPCIÓN 2 (Archivo adjunto LifeSign_Dossier.html):\nIMPORTANTE: NO abra la vista previa en su correo (verá texto ilegible). Primero DESCARGUE el archivo y luego haga doble clic sobre él en su carpeta Descargas.\n\nDespués introduzca el código personal dejado por {owner}.\n\nAVISO LEGAL IMPORTANTE (HERENCIA E IMPUESTOS):\nSi obtiene acceso a la vivienda, caja fuerte u otros bienes de la persona fallecida, respete siempre las leyes del país donde residía. Como beneficiario, nunca debe tomar dinero ni bienes sin declarar oficialmente la herencia ante un notario y la administración tributaria / el fisco (en la mayoría de los países deben pagarse impuestos de sucesiones).',
+    s2LegalHtml:
+      '<strong>⚖️ Aviso legal importante (herencia e impuestos):</strong><br>' +
+      'Si obtiene acceso a la vivienda, la caja fuerte u otros bienes de la persona fallecida, respete siempre las leyes del país donde residía la persona fallecida. Como beneficiario, nunca debe tomar dinero ni bienes sin declarar oficialmente la herencia ante un notario y la administración tributaria (Hacienda / el fisco). En la mayoría de los países es obligatorio pagar impuestos de sucesiones sobre lo que se recibe.',
     dossierInvalid: 'Enlace no válido. Descargue el archivo adjunto LifeSign_Dossier.html de su correo y haga doble clic en él.'
   }
 };
@@ -676,11 +691,18 @@ function verstuurStap2_(vault, encryptedHtml, isTest, sendToSelf, baseUrlOpt) {
     '<p style="margin:0;">' + L.s2M2Warn + '</p>' +
     '</div>';
 
+  const legalHtml = L.s2LegalHtml
+    ? ('<div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:15px 18px;margin:18px 0;color:#334155;font-size:13.5px;line-height:1.6;">' +
+       L.s2LegalHtml +
+       '</div>')
+    : '';
+
   const fullHtml =
     '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:620px;line-height:1.6;color:#1a2421;padding:8px;">' +
     fmt_(L.s2IntroLead, vars) +
     method1Html +
     method2Html +
+    legalHtml +
     '</div>';
 
   MailApp.sendEmail({
