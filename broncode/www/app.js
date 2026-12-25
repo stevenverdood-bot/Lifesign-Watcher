@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.7' of 'v2.0'):
-  const APP_VERSION = 'v1.7';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.8' of 'v2.0'):
+  const APP_VERSION = 'v1.8';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -1004,8 +1004,26 @@ function drukBriefAf(){
       await scheduleAndroidNotifications();
     }
 
-    // Sla lokaal op & synchroniseer nieuwe nextDueDate met de Cloud-Wachter
-    await persistFilesToVault(true);
+    // Sla eerst lokaal op en stuur daarna /api/checkin naar de Cloud-Wachter
+    // (zodat een OK-klik op uw 2de toestel/gsm ALLEEN de gedeelde klok bijwerkt en NOOIT de brief van uw hoofdtoestel/Mac overschrijft!)
+    await persistFilesToVault(false);
+    if (getCleanCloudUrl()) {
+      const checkinRes = await callCloudWatcher('/api/checkin');
+      if (checkinRes && checkinRes.ok && checkinRes.data && checkinRes.data.ok && checkinRes.data.status) {
+        state.status = Object.assign({}, state.status, checkinRes.data.status, {
+          popupShownForDue: '',
+          lastLowBattAckAt: nowMs
+        });
+        await persistFilesToVault(false);
+        if (isCapacitor && CapPlugins.LocalNotifications) {
+          await scheduleAndroidNotifications();
+        }
+        renderUI();
+      } else {
+        // Fallback als de kluis nog nooit eerder in de Cloud-Wachter stond
+        await persistFilesToVault(true);
+      }
+    }
   }
 
   let lowBatteryWarnedInCycle = false;
@@ -1134,12 +1152,64 @@ function drukBriefAf(){
     setInterval(pollNativeBattery, 60 * 1000);
   }
 
+  let lastRemotePullTs = 0;
+
+  async function pullRemoteStatusIfNewer(force = false) {
+    if (!getCleanCloudUrl()) return false;
+    const nowMs = Date.now();
+    if (!force && nowMs - lastRemotePullTs < 25000) return false;
+    lastRemotePullTs = nowMs;
+
+    const pullStartConfirmTs = lastConfirmActionTs;
+    try {
+      const res = await callCloudWatcher('/api/status');
+      if (lastConfirmActionTs !== pullStartConfirmTs) return false;
+      if (res && res.ok && res.data && res.data.ok && res.data.status) {
+        const remoteStatus = res.data.status;
+        const remoteCheck = new Date(remoteStatus.lastCheckIn);
+        const localCheck = new Date(state.status.lastCheckIn);
+        const remoteDue = new Date(remoteStatus.nextDueDate);
+        const localDue = new Date(state.status.nextDueDate);
+
+        const isNewerCheck = !isNaN(remoteCheck.getTime()) && (isNaN(localCheck.getTime()) || remoteCheck.getTime() > localCheck.getTime());
+        const isNewerDue = !isNaN(remoteDue.getTime()) && (isNaN(localDue.getTime()) || remoteDue.getTime() > localDue.getTime() + 1000);
+
+        if (isNewerCheck || isNewerDue) {
+          state.status = Object.assign({}, state.status, remoteStatus, { popupShownForDue: '' });
+          await persistFilesToVault(false);
+          if (isCapacitor) {
+            await scheduleAndroidNotifications();
+          }
+          // Als op de gsm (op het werk) al op OK is geklikt terwijl de pop-up thuis op de Mac openstond: sluit de pop-up op de Mac automatisch!
+          const updatedDue = new Date(state.status.nextDueDate);
+          if (!isNaN(updatedDue.getTime()) && Date.now() < updatedDue.getTime()) {
+            if ($('checkinModal') && $('checkinModal').classList.contains('open')) {
+              closeCheckinModal();
+            }
+          }
+          renderUI();
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   async function checkScheduleTick() {
-    const now = new Date();
-    const due = new Date(state.status.nextDueDate);
+    let now = new Date();
+    let due = new Date(state.status.nextDueDate);
     if (isNaN(due.getTime())) return;
 
     if (now.getTime() >= due.getTime()) {
+      // Controleer eerst bij de Cloud-Wachter of er intussen al op het andere toestel (bv. gsm op het werk) op OK is geklikt!
+      await pullRemoteStatusIfNewer(false);
+      now = new Date();
+      due = new Date(state.status.nextDueDate);
+      if (isNaN(due.getTime()) || now.getTime() < due.getTime()) {
+        renderUI();
+        return;
+      }
+
       if (state.status.popupShownForDue !== state.status.nextDueDate) {
         state.status.popupShownForDue = state.status.nextDueDate;
         await saveConfigOnly();
@@ -1596,9 +1666,23 @@ function drukBriefAf(){
     $('btnSaveAdmin').addEventListener('click', async () => {
       collectFormValues();
       $('devicePairCode').value = `${state.vaultId}:${state.authKey}`;
-      const res = await persistFilesToVault(true);
+      // Controleer eerst of deze koppelcode al een bestaande kluis van het hoofdtoestel in de Cloud-Wachter heeft
+      // (zodat een 2de toestel nooit per ongeluk de brief van het hoofdtoestel overschrijft!)
+      let ok = false;
+      if (getCleanCloudUrl()) {
+        const statusRes = await callCloudWatcher('/api/status');
+        if (statusRes && statusRes.ok && statusRes.data && statusRes.data.ok && statusRes.data.status) {
+          state.status = Object.assign({}, state.status, statusRes.data.status, { popupShownForDue: '' });
+          await persistFilesToVault(false);
+          if (isCapacitor) await scheduleAndroidNotifications();
+          ok = true;
+        } else {
+          const res = await persistFilesToVault(true);
+          ok = (res === 'cloud_ok');
+        }
+      }
       renderUI();
-      showToast(res === 'cloud_ok' ? t('toastCloudSynced') : t('toastCloudError'));
+      showToast(ok ? t('toastCloudSynced') : t('toastCloudError'));
     });
 
     function showTestResultAndScroll(titleText, bodyText, alsoOpenPreviewModal = false, modalTitleText = '') {
@@ -1740,23 +1824,6 @@ function drukBriefAf(){
     bindEvents();
     renderUI();
 
-    if (getCleanCloudUrl()) {
-      const initStartConfirmTs = lastConfirmActionTs;
-      callCloudWatcher('/api/status').then((res) => {
-        if (lastConfirmActionTs !== initStartConfirmTs) return;
-        if (res && res.ok && res.data && res.data.ok && res.data.status) {
-          const remoteCheck = new Date(res.data.status.lastCheckIn);
-          const localCheck = new Date(state.status.lastCheckIn);
-          if (!isNaN(remoteCheck.getTime()) && remoteCheck.getTime() > localCheck.getTime()) {
-            state.status = Object.assign({}, state.status, res.data.status);
-            persistFilesToVault(false);
-            if (isCapacitor) scheduleAndroidNotifications();
-            renderUI();
-          }
-        }
-      });
-    }
-
     if ($('iosInstallBanner')) {
       if (isIosBrowser && !isStandalonePwa && localStorage.getItem('lifesign_hide_ios_tip') !== '1') {
         $('iosInstallBanner').style.display = 'flex';
@@ -1773,8 +1840,18 @@ function drukBriefAf(){
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    // Haal eerst de nieuwste OK-status uit de Cloud-Wachter op vóór we controleren of er een pop-up moet verschijnen!
+    await pullRemoteStatusIfNewer(true);
     await checkScheduleTick();
+
     setInterval(checkScheduleTick, 30 * 1000);
+    setInterval(() => { pullRemoteStatusIfNewer(false); }, 3 * 60 * 1000);
+    window.addEventListener('focus', () => { pullRemoteStatusIfNewer(false); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        pullRemoteStatusIfNewer(false);
+      }
+    });
     initBatteryWatcher();
   }
 
