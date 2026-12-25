@@ -315,6 +315,24 @@ ipcMain.handle('save-vault-files', (_event, payload) => {
     } else if (fs.existsSync(encPath) && payload.removeEncrypted) {
       fs.unlinkSync(encPath);
     }
+
+    // Sla ook een eigen kopie van het ingeladen ondertekende document (foto/PDF) op in de lokale kluismap
+    try {
+      const existingFiles = fs.readdirSync(folder);
+      existingFiles.forEach((fn) => {
+        if (fn.startsWith('ondertekend_')) {
+          try { fs.unlinkSync(path.join(folder, fn)); } catch (_) {}
+        }
+      });
+      if (payload.signedAttachment && payload.signedAttachment.dataUrl && payload.signedAttachment.name) {
+        const commaIdx = String(payload.signedAttachment.dataUrl).indexOf(',');
+        if (commaIdx !== -1) {
+          const b64 = String(payload.signedAttachment.dataUrl).slice(commaIdx + 1);
+          const safeName = String(payload.signedAttachment.name).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+          fs.writeFileSync(path.join(folder, 'ondertekend_' + safeName), Buffer.from(b64, 'base64'));
+        }
+      }
+    } catch (_) {}
     if (payload.statusObj) {
       fs.writeFileSync(
         path.join(folder, 'lifesign_status.json'),

@@ -181,6 +181,46 @@
           <textarea id="stage2Editor" class="letter-editor"></textarea>
         </div>
 
+        <div style="background:var(--surface-alt); border:1.5px solid var(--border); border-radius:13px; padding:18px; margin-top:18px;">
+          <h3 data-i18n="secSignedTitle" style="color:var(--primary); margin-bottom:6px;">
+            4. Optioneel: Eigen ondertekende brief of Persoonlijk Testament inladen
+          </h3>
+          <p class="form-hint" data-i18n="secSignedSub" style="margin-bottom:14px; font-size:14px; line-height:1.55;">
+            Wilt u een eigen brief met uw persoonlijke handtekening meesturen (foto of PDF-scan)? Bekijk eerst het aanpasbare voorbeeld of laad uw ondertekende bestand in.
+          </p>
+          <input type="file" id="signedDocFileInput" accept="image/*,application/pdf,.txt" style="display:none;" />
+          <div class="btn-row">
+            <button class="btn btn-secondary" type="button" id="btnOpenWillExample" data-i18n="btnOpenWillExample">
+              &#128220; Voorbeeld "Persoonlijk Testament" bekijken &amp; aanpassen
+            </button>
+            <button class="btn btn-primary" type="button" id="btnLoadSignedDoc" data-i18n="btnLoadSignedDoc">
+              &#128206; Eigen brief / scan inladen (Foto, PDF of Tekst)
+            </button>
+          </div>
+
+          <div id="signedDocCard" style="display:none; margin-top:14px; background:#FFFFFF; border:1.5px solid #10856a; border-radius:12px; padding:14px 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+              <div>
+                <div class="status-badge" style="margin-bottom:6px; font-size:12.5px;" data-i18n="signedDocBadge">
+                  &#128274; Wordt 100% versleuteld meegestuurd met uw brief
+                </div>
+                <div id="signedDocMeta" style="font-weight:700; font-size:14.5px; color:var(--text);"></div>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" type="button" id="btnViewSignedDoc" data-i18n="btnViewSignedDoc" style="padding:7px 12px; font-size:13px;">
+                  &#128065; Voorbeeld openen
+                </button>
+                <button class="btn btn-secondary" type="button" id="btnRemoveSignedDoc" data-i18n="btnRemoveSignedDoc" style="padding:7px 12px; font-size:13px; color:var(--danger); border-color:#e8b4b0;">
+                  &#128465; Verwijderen
+                </button>
+              </div>
+            </div>
+            <div id="signedDocThumbWrap" style="display:none; margin-top:12px;">
+              <img id="signedDocThumb" alt="Ondertekende brief voorbeeld" style="max-width:100%; max-height:210px; border-radius:9px; border:1px solid var(--border); display:block;" />
+            </div>
+          </div>
+        </div>
+
         <div class="callout tip" style="margin-top:18px;">
           <h3 data-i18n="unlockBoxTitle" style="margin-bottom:6px;">&#128273; Persoonlijke Ontsleutelcode</h3>
           <p data-i18n="unlockBoxDesc" style="margin-bottom:12px;">
@@ -507,6 +547,31 @@
       <h2 id="previewModalTitle" style="color:var(--primary); font-size:20px; margin-bottom:10px;">Voorbeeld</h2>
       <div class="preview-box" id="previewModalContent" style="max-height:58vh; margin-top:0; margin-bottom:16px; background:#F8FBFA; border-style:solid;"></div>
       <button class="btn btn-primary" id="btnClosePreviewModal" style="width:100%;" data-i18n="btnClosePreview">Voorbeeld Sluiten</button>
+    </div>
+  </div>
+
+  <!-- VOORBEELD PERSOONLIJK TESTAMENT & ONDERTEKENDE BRIEF MODAL (v2.0) -->
+  <div class="modal-backdrop" id="willTemplateModal" role="dialog" aria-modal="true" aria-labelledby="willModalHeading">
+    <div class="modal-card" style="max-width:720px; text-align:left; padding:26px;">
+      <h2 id="willModalHeading" data-i18n="willModalTitle" style="color:var(--primary); font-size:20px; margin-bottom:12px;">
+        &#128220; Voorbeeld: Eigen Persoonlijk Testament &amp; Ondertekende Brief
+      </h2>
+      <div class="callout warn" id="willModalGuideBox" data-i18n="willModalGuide" style="white-space:pre-line; font-size:13.5px; line-height:1.55; margin-bottom:14px;"></div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="willTemplateEditor" data-i18n="willModalEditorLbl">Pas het voorbeeld hieronder gerust aan naar uw eigen situatie:</label>
+        <textarea id="willTemplateEditor" class="letter-editor" style="min-height:250px; font-family:monospace; font-size:13.5px;"></textarea>
+      </div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btnPrintWillTemplate" data-i18n="btnPrintWill">
+            &#128424; Afdrukken (om te ondertekenen of over te schrijven)
+          </button>
+          <button class="btn btn-amber" type="button" id="btnInsertWillIntoLetter" data-i18n="btnInsertWillText">
+            &#128229; Tekst toevoegen aan mijn getypte brief
+          </button>
+        </div>
+        <button class="btn btn-secondary" type="button" id="btnCloseWillModal" data-i18n="btnCloseWill">Sluiten</button>
+      </div>
     </div>
   </div>
 

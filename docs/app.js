@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v1.9' of 'v2.0'):
-  const APP_VERSION = 'v1.9';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v2.0'):
+  const APP_VERSION = 'v2.0';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -301,6 +301,7 @@
     authKey: 'k-' + generateHexId(24),
     stage1Text: '',
     stage2Text: '',
+    signedAttachment: null,
     status: {
       lastCheckIn: new Date().toISOString(),
       lastCheckInSource: 'Lifesign-Watcher',
@@ -441,11 +442,26 @@
     }
   }
 
-  function buildFormattedLetterHtml(plainText, ownerName) {
+  function buildFormattedLetterHtml(plainText, ownerName, signedAtt) {
     const benLang = getEffectiveBenLang();
     const ownerLabel = escapeHtml(ownerName || 'Lifesign-Watcher');
     const title = escapeHtml(bt('htmlDocTitle'));
     const sub = escapeHtml(bt('htmlDocSub', { owner: ownerName || 'Lifesign-Watcher' }));
+    const attHeading = escapeHtml(bt('encAttHeading'));
+    const attBtnLbl = escapeHtml(bt('encAttDownloadBtn'));
+
+    let attHtml = '';
+    if (signedAtt && signedAtt.dataUrl) {
+      const safeAttName = escapeHtml(signedAtt.name || 'ondertekend_document');
+      const isImg = String(signedAtt.mimeType || '').indexOf('image/') === 0;
+      attHtml = `
+    <hr style="border:none;border-top:1px solid #e2ece9;margin:24px 0;">
+    <div style="background:#f3f8f6;border:1.5px solid #10856a;border-radius:12px;padding:18px;">
+      <h3 style="color:#146c5b;margin:0 0 10px 0;font-size:17px;">${attHeading} ${safeAttName}</h3>
+      <p style="margin:0 0 12px 0;"><a href="${signedAtt.dataUrl}" download="${safeAttName}" style="display:inline-block;padding:10px 16px;background:#10856a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;">${attBtnLbl}</a></p>
+      ${isImg ? `<img src="${signedAtt.dataUrl}" alt="${safeAttName}" style="max-width:100%;border-radius:10px;border:1px solid #cbd5e1;display:block;">` : ''}
+    </div>`;
+    }
 
     return `<!DOCTYPE html>
 <html lang="${benLang}">
@@ -458,14 +474,14 @@
     <h2 style="color:#146c5b;margin-top:0;">${title}</h2>
     <p style="color:#52635e;font-size:13px;">${sub}</p>
     <hr style="border:none;border-top:1px solid #e2ece9;margin:18px 0;">
-    <div style="white-space:pre-wrap;line-height:1.65;font-size:15px;">${escapeHtml(plainText)}</div>
+    <div style="white-space:pre-wrap;line-height:1.65;font-size:15px;">${escapeHtml(plainText)}</div>${attHtml}
   </div>
 </body>
 </html>`;
   }
 
-  // AES-256-GCM Zero-Knowledge Versleuteling (gebeurt 100% op het toestel zelf)
-  async function buildEncryptedHtml(plainText, unlockCode, ownerName) {
+  // AES-256-GCM Zero-Knowledge Versleuteling (gebeurt 100% op het toestel zelf — versleutelt zowel brief als ondertekende scan/PDF!)
+  async function buildEncryptedHtml(plainText, unlockCode, ownerName, signedAtt) {
     const cleanCode = String(unlockCode || '').trim();
     if (!cleanCode || !window.crypto || !window.crypto.subtle) return null;
     const enc = new TextEncoder();
@@ -479,9 +495,30 @@
       false,
       ['encrypt']
     );
-    const cipherBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
 
-    const toB64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    const hasAtt = Boolean(signedAtt && signedAtt.dataUrl);
+    const secretPayloadStr = hasAtt
+      ? JSON.stringify({
+          v: 2,
+          letter: plainText,
+          attachment: {
+            name: signedAtt.name || 'ondertekend_document',
+            mimeType: signedAtt.mimeType || 'application/octet-stream',
+            dataUrl: signedAtt.dataUrl
+          }
+        })
+      : plainText;
+
+    const cipherBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(secretPayloadStr));
+
+    const toB64 = (bytes) => {
+      const arr = new Uint8Array(bytes);
+      let bin = '';
+      for (let i = 0; i < arr.length; i += 8192) {
+        bin += String.fromCharCode.apply(null, arr.subarray(i, i + 8192));
+      }
+      return btoa(bin);
+    };
     const payloadJson = JSON.stringify({
       salt: toB64(salt),
       iv: toB64(iv),
@@ -499,6 +536,8 @@
     const encCopyBtn = escapeHtml(bt('encCopyBtn'));
     const encCopiedMsg = JSON.stringify(bt('encCopiedMsg'));
     const encPrintBtn = escapeHtml(bt('encPrintBtn'));
+    const encAttHeading = escapeHtml(bt('encAttHeading'));
+    const encAttDownloadBtn = escapeHtml(bt('encAttDownloadBtn'));
 
     return `<!DOCTYPE html>
 <!-- =========================================================================
@@ -527,6 +566,11 @@ ${encRawComment}
         <span id="copyMsg" style="align-self:center;color:#10856a;font-weight:bold;font-size:14px;"></span>
       </div>
       <pre id="out" style="white-space:pre-wrap;word-break:break-word;line-height:1.7;font-family:inherit;font-size:15.5px;background:#f9fbfa;padding:22px;border-radius:12px;border:1px solid #d5e0dc;margin:0;"></pre>
+      <div id="attWrap" style="display:none;margin-top:18px;background:#ecfdf5;border:2px solid #10856a;border-radius:14px;padding:18px;">
+        <h3 style="margin:0 0 12px 0;color:#065f46;font-size:17px;">${encAttHeading} <span id="attName"></span></h3>
+        <button type="button" onclick="downloadBijlage()" style="padding:13px 18px;background:#10856a;color:#ffffff;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;margin-bottom:12px;">${encAttDownloadBtn}</button>
+        <img id="attImg" alt="Signed document" style="display:none;max-width:100%;border-radius:10px;border:1px solid #b8cbc4;background:#fff;" />
+      </div>
     </div>
   </div>
 <script>
@@ -534,6 +578,7 @@ ${encRawComment}
 const DATA = ${payloadJson};
 const WRONG_MSG = ${encWrong};
 const COPIED_MSG = ${encCopiedMsg};
+let UNLOCKED_ATT = null;
 function fromB64(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
 async function tryDecryptWith(code){
   const enc=new TextEncoder();
@@ -547,15 +592,52 @@ async function ontsleutel(){
     document.getElementById('err').textContent='';
     const pw=document.getElementById('pw').value.trim();
     if(!pw)return;
-    let txt;
-    try{txt=await tryDecryptWith(pw);}catch(e1){
-      if(pw.toUpperCase()!==pw){txt=await tryDecryptWith(pw.toUpperCase());}else{throw e1;}
+    let raw;
+    try{raw=await tryDecryptWith(pw);}catch(e1){
+      if(pw.toUpperCase()!==pw){raw=await tryDecryptWith(pw.toUpperCase());}else{throw e1;}
     }
-    document.getElementById('out').textContent=txt;
+    let letterTxt=raw;
+    UNLOCKED_ATT=null;
+    if(raw&&raw.charAt(0)==='{'){
+      try{
+        const obj=JSON.parse(raw);
+        if(obj&&obj.v===2&&typeof obj.letter==='string'){
+          letterTxt=obj.letter;
+          UNLOCKED_ATT=obj.attachment||null;
+        }
+      }catch(_){}
+    }
+    document.getElementById('out').textContent=letterTxt;
+    if(UNLOCKED_ATT&&UNLOCKED_ATT.dataUrl){
+      document.getElementById('attName').textContent=UNLOCKED_ATT.name||'document';
+      document.getElementById('attWrap').style.display='block';
+      const imgEl=document.getElementById('attImg');
+      if(String(UNLOCKED_ATT.mimeType||'').indexOf('image/')===0){
+        imgEl.src=UNLOCKED_ATT.dataUrl;
+        imgEl.style.display='block';
+      }else{
+        imgEl.style.display='none';
+      }
+    }
     document.getElementById('resultWrap').style.display='block';
     document.getElementById('unlockBox').style.display='none';
   }catch(e){
     document.getElementById('err').textContent=WRONG_MSG;
+  }
+}
+function downloadBijlage(){
+  if(!UNLOCKED_ATT||!UNLOCKED_ATT.dataUrl)return;
+  try{
+    const parts=UNLOCKED_ATT.dataUrl.split(',');
+    const bytes=fromB64(parts[1]);
+    const blob=new Blob([bytes],{type:UNLOCKED_ATT.mimeType||'application/octet-stream'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=UNLOCKED_ATT.name||'ondertekend_document';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},5000);
+  }catch(_){
+    window.open(UNLOCKED_ATT.dataUrl,'_blank');
   }
 }
 function kopieerBrief(){
@@ -577,8 +659,16 @@ function drukBriefAf(){
     const w=window.open('','_blank');
     if(w){
       const d=w.document;d.open();
-      d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lifesign-Watcher</title></head><body style="font-family:sans-serif;padding:32px;white-space:pre-wrap;line-height:1.65;font-size:15px;"></body></html>');
-      d.close();d.body.textContent=txt;w.focus();w.print();return;
+      d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lifesign-Watcher</title></head><body style="font-family:sans-serif;padding:32px;line-height:1.65;font-size:15px;"><div id="pTxt" style="white-space:pre-wrap;"></div></body></html>');
+      d.close();
+      d.getElementById('pTxt').textContent=txt;
+      if(UNLOCKED_ATT&&UNLOCKED_ATT.dataUrl&&String(UNLOCKED_ATT.mimeType||'').indexOf('image/')===0){
+        const im=d.createElement('img');im.src=UNLOCKED_ATT.dataUrl;im.style.maxWidth='100%';im.style.marginTop='24px';
+        d.body.appendChild(im);
+        im.onload=function(){w.focus();w.print();};
+        return;
+      }
+      w.focus();w.print();return;
     }
   }
   window.print();
@@ -768,8 +858,8 @@ function drukBriefAf(){
       $('unlockCodeInput').value = state.unlockCode;
     }
 
-    const stage2Html = buildFormattedLetterHtml(state.stage2Text, state.ownerName);
-    const encryptedHtml = await buildEncryptedHtml(state.stage2Text, state.unlockCode, state.ownerName);
+    const stage2Html = buildFormattedLetterHtml(state.stage2Text, state.ownerName, state.signedAttachment);
+    const encryptedHtml = await buildEncryptedHtml(state.stage2Text, state.unlockCode, state.ownerName, state.signedAttachment);
 
     await saveConfigOnly();
 
@@ -780,6 +870,7 @@ function drukBriefAf(){
         stage2Text: state.stage2Text,
         stage2Html,
         encryptedHtml,
+        signedAttachment: state.signedAttachment || null,
         removeEncrypted: false,
         statusObj: state.status
       });
@@ -1328,8 +1419,93 @@ function drukBriefAf(){
     $('stage2DaysGroup').style.display = $('enableStage1').checked ? 'block' : 'none';
   }
 
+  function renderSignedDocCard() {
+    const card = $('signedDocCard');
+    if (!card) return;
+    const att = state.signedAttachment;
+    if (!att || !att.dataUrl) {
+      card.style.display = 'none';
+      if ($('signedDocThumbWrap')) $('signedDocThumbWrap').style.display = 'none';
+      if ($('signedDocThumb')) $('signedDocThumb').removeAttribute('src');
+      return;
+    }
+    card.style.display = 'block';
+    const kb = Math.max(1, Math.round((Number(att.sizeBytes) || Math.round(att.dataUrl.length * 0.75)) / 1024));
+    $('signedDocMeta').textContent = `📄 ${att.name || 'document'} (${kb} KB)`;
+
+    const isImg = String(att.mimeType || '').indexOf('image/') === 0;
+    if (isImg) {
+      $('signedDocThumb').src = att.dataUrl;
+      $('signedDocThumbWrap').style.display = 'block';
+    } else {
+      $('signedDocThumbWrap').style.display = 'none';
+      $('signedDocThumb').removeAttribute('src');
+    }
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('File read error'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readFileAsText(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Text read error'));
+      reader.readAsText(file, 'UTF-8');
+    });
+  }
+
+  function compressImageFileToDataUrl(file, maxEdge = 1600, maxBytes = 550 * 1024) {
+    return new Promise((resolve, reject) => {
+      readFileAsDataUrl(file).then((rawUrl) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width || 1200;
+          let h = img.naturalHeight || img.height || 1600;
+          if (w > maxEdge || h > maxEdge) {
+            if (w >= h) {
+              h = Math.round((h * maxEdge) / w);
+              w = maxEdge;
+            } else {
+              w = Math.round((w * maxEdge) / h);
+              h = maxEdge;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const qualities = [0.80, 0.68, 0.55, 0.42];
+          let outUrl = canvas.toDataURL('image/jpeg', 0.80);
+          for (let i = 0; i < qualities.length; i++) {
+            outUrl = canvas.toDataURL('image/jpeg', qualities[i]);
+            const approxBytes = Math.round((outUrl.length - outUrl.indexOf(',') - 1) * 0.75);
+            if (approxBytes <= maxBytes) {
+              return resolve({ dataUrl: outUrl, sizeBytes: approxBytes, mimeType: 'image/jpeg' });
+            }
+          }
+          const finalBytes = Math.round((outUrl.length - outUrl.indexOf(',') - 1) * 0.75);
+          resolve({ dataUrl: outUrl, sizeBytes: finalBytes, mimeType: 'image/jpeg' });
+        };
+        img.onerror = () => reject(new Error('Image decode error'));
+        img.src = rawUrl;
+      }).catch(reject);
+    });
+  }
+
   function renderUI() {
     applyStaticTranslations();
+    renderSignedDocCard();
 
     const now = new Date();
     const due = new Date(state.status.nextDueDate);
@@ -1512,6 +1688,180 @@ function drukBriefAf(){
       }
     });
 
+    // v2.0: Voorbeeld Persoonlijk Testament & Ondertekende Brief inladen
+    if ($('btnOpenWillExample')) {
+      $('btnOpenWillExample').addEventListener('click', () => {
+        collectFormValues();
+        const locale = (I18N[getEffectiveBenLang()] && I18N[getEffectiveBenLang()].locale) || 'nl-BE';
+        const todayStr = new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+        $('willTemplateEditor').value = bt('willSampleBody', {
+          owner: state.ownerName || '[Naam / Name]',
+          ben: state.beneficiaryName || state.beneficiaryEmail || '[Begunstigde / Beneficiary]',
+          date: todayStr
+        });
+        $('willTemplateModal').classList.add('open');
+      });
+    }
+
+    if ($('btnCloseWillModal')) {
+      $('btnCloseWillModal').addEventListener('click', () => {
+        $('willTemplateModal').classList.remove('open');
+      });
+    }
+    if ($('willTemplateModal')) {
+      $('willTemplateModal').addEventListener('click', (e) => {
+        if (e.target === $('willTemplateModal')) $('willTemplateModal').classList.remove('open');
+      });
+    }
+
+    if ($('btnInsertWillIntoLetter')) {
+      $('btnInsertWillIntoLetter').addEventListener('click', () => {
+        const val = ($('willTemplateEditor').value || '').trim();
+        if (val) {
+          const ed = $('stage2Editor');
+          ed.value = ed.value.trimEnd() + '\n\n' + val + '\n';
+          state.stage2Text = ed.value;
+          showToast(t('toastChipAdded'));
+        }
+        $('willTemplateModal').classList.remove('open');
+      });
+    }
+
+    if ($('btnPrintWillTemplate')) {
+      $('btnPrintWillTemplate').addEventListener('click', async () => {
+        const val = $('willTemplateEditor').value || '';
+        if (isCapacitor && CapPlugins.Share) {
+          await CapPlugins.Share.share({ title: t('willModalTitle'), text: val });
+          return;
+        }
+        const w = window.open('', '_blank');
+        if (w) {
+          w.document.open();
+          w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lifesign-Watcher</title></head><body style="font-family:Georgia,serif;max-width:680px;margin:36px auto;padding:24px;white-space:pre-wrap;line-height:1.75;font-size:15px;color:#111;"></body></html>');
+          w.document.close();
+          w.document.body.textContent = val;
+          w.focus();
+          w.print();
+        } else {
+          window.print();
+        }
+      });
+    }
+
+    if ($('btnLoadSignedDoc') && $('signedDocFileInput')) {
+      $('btnLoadSignedDoc').addEventListener('click', () => {
+        $('signedDocFileInput').value = '';
+        $('signedDocFileInput').click();
+      });
+
+      $('signedDocFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const fname = String(file.name || 'document');
+        const mime = String(file.type || '').toLowerCase();
+
+        // 1. Tekstbestand (.txt) -> rechtstreeks inladen in de brief-editor
+        if (mime === 'text/plain' || /\.txt$/i.test(fname)) {
+          try {
+            const txt = await readFileAsText(file);
+            if (txt.trim()) {
+              const append = confirm(t('confirmImportTxt', { name: fname }));
+              const ed = $('stage2Editor');
+              ed.value = append ? (ed.value.trimEnd() + '\n\n' + txt.trim() + '\n') : txt;
+              state.stage2Text = ed.value;
+              await saveConfigOnly();
+              showToast(t('toastTxtImported'));
+            }
+          } catch (err) {
+            showToast(err.message);
+          }
+          return;
+        }
+
+        // 2. Foto / Scan (JPG, PNG, WEBP, Camera) -> automatisch scherp schalen & comprimeren
+        if (mime.indexOf('image/') === 0 || /\.(jpe?g|png|webp|bmp)$/i.test(fname)) {
+          try {
+            const compressed = await compressImageFileToDataUrl(file, 1600, 550 * 1024);
+            const cleanBase = fname.replace(/\.[^.]+$/, '');
+            state.signedAttachment = {
+              name: cleanBase + '.jpg',
+              mimeType: compressed.mimeType,
+              dataUrl: compressed.dataUrl,
+              sizeBytes: compressed.sizeBytes
+            };
+            await saveConfigOnly();
+            renderSignedDocCard();
+            showToast(t('toastSignedDocAdded', { name: state.signedAttachment.name }));
+          } catch (err) {
+            showToast(err.message);
+          }
+          return;
+        }
+
+        // 3. PDF-bestand (tot 600 KB)
+        if (mime === 'application/pdf' || /\.pdf$/i.test(fname)) {
+          const maxPdfBytes = 600 * 1024;
+          if (file.size > maxPdfBytes) {
+            const sizeKb = Math.round(file.size / 1024);
+            alert(t('errPdfTooLarge', { size: sizeKb }));
+            return;
+          }
+          try {
+            const dataUrl = await readFileAsDataUrl(file);
+            state.signedAttachment = {
+              name: fname,
+              mimeType: 'application/pdf',
+              dataUrl: dataUrl,
+              sizeBytes: file.size
+            };
+            await saveConfigOnly();
+            renderSignedDocCard();
+            showToast(t('toastSignedDocAdded', { name: fname }));
+          } catch (err) {
+            showToast(err.message);
+          }
+          return;
+        }
+
+        showToast(t('errUnsupportedFile'));
+      });
+    }
+
+    if ($('btnViewSignedDoc')) {
+      $('btnViewSignedDoc').addEventListener('click', () => {
+        const att = state.signedAttachment;
+        if (!att || !att.dataUrl) return;
+        const commaIdx = att.dataUrl.indexOf(',');
+        if (commaIdx === -1) return;
+        try {
+          const bstr = atob(att.dataUrl.slice(commaIdx + 1));
+          const bytes = new Uint8Array(bstr.length);
+          for (let i = 0; i < bstr.length; i++) bytes[i] = bstr.charCodeAt(i);
+          const blob = new Blob([bytes], { type: att.mimeType || 'application/octet-stream' });
+          const blobUrl = URL.createObjectURL(blob);
+          const win = window.open(blobUrl, '_blank');
+          if (!win) {
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = att.name || 'ondertekend_document';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          }
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+        } catch (_) {}
+      });
+    }
+
+    if ($('btnRemoveSignedDoc')) {
+      $('btnRemoveSignedDoc').addEventListener('click', async () => {
+        state.signedAttachment = null;
+        await saveConfigOnly();
+        renderSignedDocCard();
+        showToast(t('toastSignedDocRemoved'));
+      });
+    }
+
     // Map kiezen & openen
     $('btnPickFolder').addEventListener('click', async () => {
       if (isElectron) {
@@ -1555,7 +1905,7 @@ function drukBriefAf(){
       } else {
         collectFormValues();
         await persistFilesToVault(false);
-        const readableHtml = buildFormattedLetterHtml(state.stage2Text, state.ownerName);
+        const readableHtml = buildFormattedLetterHtml(state.stage2Text, state.ownerName, state.signedAttachment);
         const fileName = 'Lifesign_Mijn_Brief.html';
         try {
           const fileObj = new File([readableHtml], fileName, { type: 'text/html' });
@@ -1750,8 +2100,12 @@ function drukBriefAf(){
         if (v && v.stage2Text) diskText = v.stage2Text;
       }
       const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+      const signedLine = (state.signedAttachment && state.signedAttachment.name)
+        ? `SIGNED DOCUMENT: ${state.signedAttachment.name} (${Math.max(1, Math.round((state.signedAttachment.sizeBytes || 0) / 1024))} KB, AES-256)\n`
+        : '';
       const content =
         `ATTACHMENT: LifeSign_Dossier.html (AES-256 Zero-Knowledge)\n` +
+        signedLine +
         `FOLDER: ${state.folderPath}\n` +
         `TO: ${state.beneficiaryEmail || '-'}\n` +
         `SUBJECT: ${bt('mailStage2Subject', { owner: ownerLbl })}\n` +

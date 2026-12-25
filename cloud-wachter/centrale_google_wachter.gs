@@ -535,10 +535,16 @@ function doPost(e) {
       const rowValues = [safeId, JSON.stringify(record), nowIso].concat(chunks);
 
       if (found) {
+        if (rowValues.length > sheet.getMaxColumns()) {
+          sheet.insertColumnsAfter(sheet.getMaxColumns(), rowValues.length - sheet.getMaxColumns());
+        }
         const clearWidth = Math.max(sheet.getLastColumn(), rowValues.length);
         sheet.getRange(found.rowIndex, 1, 1, clearWidth).clearContent();
         sheet.getRange(found.rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
       } else {
+        if (rowValues.length > sheet.getMaxColumns()) {
+          sheet.insertColumnsAfter(sheet.getMaxColumns(), rowValues.length - sheet.getMaxColumns());
+        }
         sheet.appendRow(rowValues);
       }
 

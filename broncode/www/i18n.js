@@ -143,6 +143,45 @@ window.LIFE_SIGN_I18N = {
     btnPrintCard: '🖨 Ontsleutelkaartje Tonen / Afdrukken',
     btnSaveLetter: '💾 Mijn Brief Veilig Opslaan',
     btnExportAndroid: '📤 Bewaar extra kopie op Android',
+    secSignedTitle: '4. Optioneel: Eigen ondertekende brief of Persoonlijk Testament inladen',
+    secSignedSub: 'Wilt u een eigen brief met uw persoonlijke handtekening meesturen (bijv. een foto of PDF-scan van een op papier ondertekende brief of eigenhandig testament)? Bekijk gerust eerst het aanpasbare voorbeeld, of laad uw ondertekende bestand in.',
+    btnOpenWillExample: '📜 Voorbeeld "Persoonlijk Testament" bekijken & aanpassen',
+    btnLoadSignedDoc: '📎 Eigen brief / scan inladen (Foto, PDF of Tekst)',
+    signedDocBadge: '🔒 Wordt 100% versleuteld meegestuurd met uw brief',
+    btnViewSignedDoc: '👁 Voorbeeld openen',
+    btnRemoveSignedDoc: '🗑 Verwijderen',
+    toastSignedDocAdded: 'Ondertekend document geladen ({name}) — vergeet niet op "Mijn Brief Veilig Opslaan" te klikken!',
+    toastSignedDocRemoved: 'Ondertekend document verwijderd.',
+    toastTxtImported: 'Tekst uit uw bestand is ingeladen in uw brief!',
+    confirmImportTxt: 'Wilt u de tekst uit "{name}" onderaan toevoegen aan uw huidige brief? (Klik op Annuleren als u uw huidige brief volledig wilt vervangen door dit bestand.)',
+    errPdfTooLarge: 'Dit PDF-bestand is te groot ({size} KB, maximaal 600 KB). Tip: maak met uw gsm of computer een foto of schermafbeelding (JPG/PNG) van uw ondertekende brief — de app verkleint foto’s automatisch naar het perfecte formaat!',
+    errUnsupportedFile: 'Kies alstublieft een foto (JPG/PNG), een PDF-bestand of een tekstbestand (.txt).',
+    encAttHeading: '✒️ Ondertekend Persoonlijk Document:',
+    encAttDownloadBtn: '⬇ Ondertekend Document Openen / Downloaden',
+    willModalTitle: '📜 Voorbeeld: Eigen Persoonlijk Testament & Ondertekende Brief',
+    willModalGuide:
+      '💡 Belangrijk om te weten (in gewone mensentaal):\n' +
+      '1. Rechtsgeldig eigenhandig testament (België, Frankrijk, Duitsland, Spanje): Een zelfgemaakt testament is wettelijk alleen geldig als u de tekst van begin tot eind VOLLEDIG MET DE HAND op papier schrijft (dus niet geprint!), met de volledige datum én uw echte handtekening eronder. Bewaar het originele papier veilig (bv. in uw kluis of bij de notaris) en laad hier een foto of scan in zodat uw begunstigde weet dat het bestaat en waar het origineel ligt. (In Nederland loopt een testament altijd via de notaris; een handgeschreven blad telt daar enkel als "codicil" voor uitvaartwensen en persoonlijke spullen.)\n' +
+      '2. Persoonlijk ondertekende instructiebrief: U kunt de tekst hieronder ook op het scherm aanpassen, afdrukken, met pen uw persoonlijke handtekening eronder zetten, en daar vervolgens een foto of PDF-scan van inladen in Lifesign-Watcher!',
+    willModalEditorLbl: 'Pas het voorbeeld hieronder gerust aan naar uw eigen situatie:',
+    btnPrintWill: '🖨 Afdrukken (om te ondertekenen of over te schrijven)',
+    btnInsertWillText: '📥 Tekst toevoegen aan mijn getypte brief',
+    btnCloseWill: 'Sluiten',
+    willSampleBody:
+      'MIJN PERSOONLIJKE WILSBESCHIKKING / EIGENHANDIG TESTAMENT\n' +
+      '=========================================================\n\n' +
+      'Ik, ondergetekende, {owner}, geboren op [geboortedatum] te [geboorteplaats], wonende te [volledig adres], verklaar hierbij bij volle verstand en uit vrije wil het volgende:\n\n' +
+      '1. Aanwijzing vertrouwenspersoon / begunstigde:\n' +
+      '   Ik wens dat {ben} kennis neemt van mijn persoonlijke regelingen en nalatenschap, met inachtneming van alle wettelijke regels en aangifteplichten bij notaris en belastingdienst (fiscus).\n\n' +
+      '2. Mijn specifieke wensen & toewijzingen:\n' +
+      '   - [Beschrijf hier in uw eigen woorden uw wensen over uw goederen, spaarrekeningen, persoonlijke voorwerpen of uitvaart]\n' +
+      '   - [Bijvoorbeeld: Mijn persoonlijke aandenkens / goederen ...]\n\n' +
+      '3. Vindplaats van het originele ondertekende document:\n' +
+      '   Het originele, met de hand ondertekende papieren exemplaar van dit document ligt bewaard in: [bv. mijn kluis thuis / bij Notaris ...].\n\n' +
+      'Opgemaakt te [Woonplaats], op {date}.\n\n\n' +
+      'Persoonlijke handtekening:\n\n\n' +
+      '________________________________________\n' +
+      '({owner})\n',
     savedAtFeedback: '✔ Veilig opgeslagen om {time}',
 
     // Tab 3: Begunstigde & Datum
@@ -420,6 +459,44 @@ window.LIFE_SIGN_I18N = {
     btnPrintCard: '🖨 Afficher / Imprimer la carte-code',
     btnSaveLetter: '💾 Enregistrer ma lettre en sécurité',
     btnExportAndroid: '📤 Exporter une copie sur Android',
+    secSignedTitle: '4. Optionnel : Importer votre propre lettre signée ou Testament Personnel',
+    secSignedSub: 'Souhaitez-vous joindre une lettre portant votre signature personnelle (photo ou scan PDF d’une lettre signée sur papier ou d’un testament olographe) ? Consultez d’abord le modèle modifiable ci-dessous ou importez votre document signé.',
+    btnOpenWillExample: '📜 Voir & modifier le modèle de "Testament Personnel"',
+    btnLoadSignedDoc: '📎 Importer ma lettre signée (Photo, PDF ou Texte)',
+    signedDocBadge: '🔒 Chiffré à 100 % avec votre lettre (AES-256)',
+    btnViewSignedDoc: '👁 Ouvrir l’aperçu',
+    btnRemoveSignedDoc: '🗑 Supprimer',
+    toastSignedDocAdded: 'Document signé chargé ({name}) — cliquez sur "Enregistrer ma lettre en sécurité" !',
+    toastSignedDocRemoved: 'Document signé supprimé.',
+    toastTxtImported: 'Le texte de votre fichier a été importé dans votre lettre !',
+    confirmImportTxt: 'Souhaitez-vous ajouter le texte de "{name}" à la fin de votre lettre actuelle ? (Cliquez sur Annuler pour remplacer toute la lettre par ce fichier.)',
+    errPdfTooLarge: 'Ce fichier PDF est trop volumineux ({size} Ko, max. 600 Ko). Astuce : prenez une photo ou capture d’écran (JPG/PNG) de votre lettre signée — l’application ajuste automatiquement la taille des photos !',
+    errUnsupportedFile: 'Veuillez choisir une photo (JPG/PNG), un fichier PDF ou un fichier texte (.txt).',
+    encAttHeading: '✒️ Document Personnel Signé :',
+    encAttDownloadBtn: '⬇ Ouvrir / Télécharger le Document Signé',
+    willModalTitle: '📜 Modèle : Testament Personnel & Lettre Signée',
+    willModalGuide:
+      '💡 Explication importante en langage simple :\n' +
+      '1. Testament olographe juridiquement valable (Belgique, France, Allemagne, Espagne) : Un testament personnel n’est valable légalement que s’il est ÉCRIT ENTIÈREMENT À LA MAIN sur papier (non imprimé !), daté complètement et signé de votre main. Conservez l’original papier en lieu sûr (coffre-fort ou notaire) et importez ici une photo ou un scan pour informer votre bénéficiaire.\n' +
+      '2. Lettre d’instructions signée : Vous pouvez aussi adapter le texte ci-dessous, l’imprimer, le signer au stylo, puis importer une photo ou un scan PDF de la feuille signée dans Lifesign-Watcher !',
+    willModalEditorLbl: 'Adaptez librement ce modèle avant de l’imprimer ou de le recopier :',
+    btnPrintWill: '🖨 Imprimer (pour signer ou recopier à la main)',
+    btnInsertWillText: '📥 Ajouter ce texte à ma lettre',
+    btnCloseWill: 'Fermer',
+    willSampleBody:
+      'MES DERNIÈRES VOLONTÉS / TESTAMENT PERSONNEL\n' +
+      '============================================\n\n' +
+      'Je soussigné(e), {owner}, né(e) le [date de naissance] à [lieu de naissance], demeurant à [adresse complète], déclare en pleine possession de mes moyens ce qui suit :\n\n' +
+      '1. Personne de confiance / bénéficiaire :\n' +
+      '   Je souhaite que {ben} prenne connaissance de mes dispositions personnelles, dans le respect des règles légales et fiscales (notaire et déclaration de succession).\n\n' +
+      '2. Mes volontés particulières :\n' +
+      '   - [Décrivez ici vos souhaits concernant vos biens, souvenirs personnels ou obsèques]\n\n' +
+      '3. Emplacement de l’exemplaire original signé sur papier :\n' +
+      '   L’original papier signé de ma main est conservé dans : [ex. mon coffre-fort / chez Maître ...].\n\n' +
+      'Fait à [Ville], le {date}.\n\n\n' +
+      'Signature personnelle :\n\n\n' +
+      '________________________________________\n' +
+      '({owner})\n',
     savedAtFeedback: '✔ Enregistré en sécurité à {time}',
 
     benCardTitle: 'Qui devons-nous prévenir par e-mail ?',
@@ -690,6 +767,44 @@ window.LIFE_SIGN_I18N = {
     btnPrintCard: '🖨 Code-Karte anzeigen / drucken',
     btnSaveLetter: '💾 Meinen Brief sicher speichern',
     btnExportAndroid: '📤 Kopie auf Android speichern',
+    secSignedTitle: '4. Optional: Eigenen unterschriebenen Brief oder Persönliches Testament laden',
+    secSignedSub: 'Möchten Sie ein Dokument mit Ihrer persönlichen Unterschrift mitsenden (z. B. Foto oder PDF-Scan eines unterschriebenen Briefes oder eigenhändigen Testaments)? Nutzen Sie gerne zuerst die Vorlage unten oder laden Sie Ihre Datei hoch.',
+    btnOpenWillExample: '📜 Vorlage "Persönliches Testament" ansehen & anpassen',
+    btnLoadSignedDoc: '📎 Unterschriebenen Brief laden (Foto, PDF oder Text)',
+    signedDocBadge: '🔒 Wird zu 100 % verschlüsselt mit Ihrem Brief gesendet',
+    btnViewSignedDoc: '👁 Vorschau öffnen',
+    btnRemoveSignedDoc: '🗑 Entfernen',
+    toastSignedDocAdded: 'Unterschriebenes Dokument geladen ({name}) — bitte auf "Meinen Brief sicher speichern" klicken!',
+    toastSignedDocRemoved: 'Unterschriebenes Dokument entfernt.',
+    toastTxtImported: 'Text aus Ihrer Datei wurde in Ihren Brief übernommen!',
+    confirmImportTxt: 'Möchten Sie den Text aus "{name}" unten an Ihren Brief anhängen? (Klicken Sie auf Abbrechen, um den aktuellen Brief komplett zu ersetzen.)',
+    errPdfTooLarge: 'Diese PDF-Datei ist zu groß ({size} KB, maximal 600 KB). Tipp: Machen Sie ein Foto oder Bildschirmfoto (JPG/PNG) Ihres unterschriebenen Briefes — Fotos werden automatisch passend verkleinert!',
+    errUnsupportedFile: 'Bitte wählen Sie ein Foto (JPG/PNG), eine PDF-Datei oder eine Textdatei (.txt).',
+    encAttHeading: '✒️ Unterschriebenes Persönliches Dokument:',
+    encAttDownloadBtn: '⬇ Unterschriebenes Dokument Öffnen / Herunterladen',
+    willModalTitle: '📜 Vorlage: Eigenhändiges Persönliches Testament & Brief',
+    willModalGuide:
+      '💡 Wichtiger Hinweis in einfacher Sprache:\n' +
+      '1. Rechtsgültiges eigenhändiges Testament (Deutschland, Belgien, Frankreich, Spanien): Ein selbst verfasstes Testament ist rechtlich nur gültig, wenn es VON ANFANG BIS ENDE KOMPLETT HANDSCHRIFTLICH auf Papier geschrieben (nicht gedruckt!), mit vollständigem Datum versehen und eigenhändig unterschrieben ist. Bewahren Sie das Originalpapier sicher auf (z. B. im Tresor oder beim Notar/Nachlassgericht) und laden Sie hier ein Foto oder einen Scan hoch.\n' +
+      '2. Persönlich unterschriebener Anweisungsbrief: Sie können den Text unten auch anpassen, ausdrucken, per Hand unterschreiben und anschließend ein Foto oder einen PDF-Scan davon in Lifesign-Watcher laden!',
+    willModalEditorLbl: 'Passen Sie die Vorlage unten gerne an Ihre Situation an:',
+    btnPrintWill: '🖨 Drucken (zum Unterschreiben oder Abschreiben)',
+    btnInsertWillText: '📥 Text in meinen Brief übernehmen',
+    btnCloseWill: 'Schließen',
+    willSampleBody:
+      'MEIN PERSÖNLICHER LETZTER WILLE / EIGENHÄNDIGES TESTAMENT\n' +
+      '=========================================================\n\n' +
+      'Ich, {owner}, geboren am [Geburtsdatum] in [Geburtsort], wohnhaft in [vollständige Adresse], erkläre hiermit im Vollbesitz meiner geistigen Kräfte und aus freiem Willen Folgendes:\n\n' +
+      '1. Vertrauensperson / Begünstigter:\n' +
+      '   Ich wünsche, dass {ben} Kenntnis von meinen persönlichen Verfügungen erhält, unter Beachtung aller gesetzlichen und steuerlichen Vorschriften (Notar / Finanzamt).\n\n' +
+      '2. Meine persönlichen Wünsche & Verfügungen:\n' +
+      '   - [Beschreiben Sie hier in eigenen Worten Ihre Wünsche zu Ihrem Nachlass, persönlichen Gegenständen oder Ihrer Bestattung]\n\n' +
+      '3. Aufbewahrungsort des unterschriebenen Originals:\n' +
+      '   Das eigenhändig unterschriebene Originaldokument auf Papier befindet sich in: [z. B. meinem Tresor zu Hause / bei Notar ...].\n\n' +
+      'Verfasst in [Ort], am {date}.\n\n\n' +
+      'Eigenhändige Unterschrift:\n\n\n' +
+      '________________________________________\n' +
+      '({owner})\n',
     savedAtFeedback: '✔ Sicher gespeichert um {time}',
 
     benCardTitle: 'Wen dürfen wir per E-Mail benachrichtigen?',
@@ -960,6 +1075,44 @@ window.LIFE_SIGN_I18N = {
     btnPrintCard: '🖨 Show / Print Unlock Card',
     btnSaveLetter: '💾 Save My Letter Safely',
     btnExportAndroid: '📤 Save extra copy on Android',
+    secSignedTitle: '4. Optional: Load Your Own Signed Letter or Personal Will',
+    secSignedSub: 'Would you like to attach a document carrying your personal handwritten signature (such as a photo or PDF scan of a signed letter or personal will)? Feel free to view & customize the sample first, or load your signed file below.',
+    btnOpenWillExample: '📜 View & Customize "Personal Will" Sample',
+    btnLoadSignedDoc: '📎 Load Signed Letter / Scan (Photo, PDF, or Text)',
+    signedDocBadge: '🔒 Encrypted 100% with your letter (AES-256)',
+    btnViewSignedDoc: '👁 Open preview',
+    btnRemoveSignedDoc: '🗑 Remove',
+    toastSignedDocAdded: 'Signed document loaded ({name}) — remember to click "Save My Letter Safely"!',
+    toastSignedDocRemoved: 'Signed document removed.',
+    toastTxtImported: 'Text from your file has been loaded into your letter!',
+    confirmImportTxt: 'Would you like to append the text from "{name}" to your current letter? (Click Cancel to replace your entire letter with this file.)',
+    errPdfTooLarge: 'This PDF file is too large ({size} KB, maximum 600 KB). Tip: take a photo or screenshot (JPG/PNG) of your signed letter — the app automatically resizes photos to the ideal size!',
+    errUnsupportedFile: 'Please choose a photo (JPG/PNG), a PDF file, or a text file (.txt).',
+    encAttHeading: '✒️ Signed Personal Document:',
+    encAttDownloadBtn: '⬇ Open / Download Signed Document',
+    willModalTitle: '📜 Sample: Personal Will & Signed Letter',
+    willModalGuide:
+      '💡 Important guidance in plain language:\n' +
+      '1. Legally valid handwritten ("holographic") will: In many countries (such as Belgium, France, Germany, Spain), a personal will without a notary is only valid if WRITTEN ENTIRELY BY HAND on paper (not printed!), with the full date and your real signature, while other jurisdictions require two witnesses or a notary/solicitor. Always keep the original signed paper safely stored (e.g. in your safe or with a notary/lawyer) and upload a photo or scan here so your beneficiary knows it exists and where the original is kept.\n' +
+      '2. Personally signed instruction letter: You can also customize the sample below, print it out, sign it in ink, and upload a photo or PDF scan of that signed page into Lifesign-Watcher!',
+    willModalEditorLbl: 'Customize the sample below before printing or handwriting it:',
+    btnPrintWill: '🖨 Print (to sign or copy by hand)',
+    btnInsertWillText: '📥 Also add this text to my typed letter',
+    btnCloseWill: 'Close',
+    willSampleBody:
+      'MY PERSONAL DECLARATION / LAST WISHES\n' +
+      '=====================================\n\n' +
+      'I, the undersigned, {owner}, born on [date of birth] in [place of birth], residing at [full address], being of sound mind and acting of my own free will, hereby declare the following:\n\n' +
+      '1. Trusted contact / beneficiary:\n' +
+      '   I wish for {ben} to be informed of my personal arrangements and estate details, in full compliance with all applicable inheritance laws and tax declarations.\n\n' +
+      '2. My specific wishes & instructions:\n' +
+      '   - [Describe your wishes regarding your belongings, personal keepsakes, accounts, or funeral arrangements in your own words]\n\n' +
+      '3. Location of the original signed paper document:\n' +
+      '   The original ink-signed paper copy of this document is stored in: [e.g. my home safe / with Notary or Lawyer ...].\n\n' +
+      'Signed in [City], on {date}.\n\n\n' +
+      'Personal signature:\n\n\n' +
+      '________________________________________\n' +
+      '({owner})\n',
     savedAtFeedback: '✔ Safely saved at {time}',
 
     benCardTitle: 'Who should we notify by email?',
@@ -1230,6 +1383,44 @@ window.LIFE_SIGN_I18N = {
     btnPrintCard: '🖨 Ver / Imprimir tarjeta de código',
     btnSaveLetter: '💾 Guardar mi carta de forma segura',
     btnExportAndroid: '📤 Guardar copia en Android',
+    secSignedTitle: '4. Opcional: Cargar su propia carta firmada o Testamento Personal',
+    secSignedSub: '¿Desea adjuntar un documento con su firma personal manuscrita (por ejemplo, una foto o escaneo PDF de una carta firmada en papel o un testamento ológrafo)? Puede ver y adaptar primero el modelo o cargar su documento firmado.',
+    btnOpenWillExample: '📜 Ver y adaptar modelo de "Testamento Personal"',
+    btnLoadSignedDoc: '📎 Cargar carta firmada / escaneo (Foto, PDF o Texto)',
+    signedDocBadge: '🔒 Se envía 100 % cifrado junto con su carta',
+    btnViewSignedDoc: '👁 Ver documento',
+    btnRemoveSignedDoc: '🗑 Eliminar',
+    toastSignedDocAdded: 'Documento firmado cargado ({name}) — ¡recuerde pulsar "Guardar mi carta de forma segura"!',
+    toastSignedDocRemoved: 'Documento firmado eliminado.',
+    toastTxtImported: '¡El texto de su archivo se ha cargado en su carta!',
+    confirmImportTxt: '¿Desea añadir el texto de "{name}" al final de su carta actual? (Pulse Cancelar para reemplazar toda la carta por este archivo.)',
+    errPdfTooLarge: 'Este archivo PDF es demasiado grande ({size} KB, máximo 600 KB). Consejo: haga una foto o captura de pantalla (JPG/PNG) de su carta firmada — ¡la aplicación ajusta automáticamente el tamaño de las fotos!',
+    errUnsupportedFile: 'Por favor, elija una foto (JPG/PNG), un archivo PDF o un archivo de texto (.txt).',
+    encAttHeading: '✒️ Documento Personal Firmado:',
+    encAttDownloadBtn: '⬇ Abrir / Descargar Documento Firmado',
+    willModalTitle: '📜 Modelo: Testamento Personal y Carta Firmada',
+    willModalGuide:
+      '💡 Explicación importante en lenguaje sencillo:\n' +
+      '1. Testamento ológrafo legalmente válido (España, Bélgica, Francia, Alemania): Un testamento hecho por usted mismo solo tiene validez legal si está ESCRITO ÍNTEGRAMENTE A MANO en papel (¡no impreso!), con la fecha completa y su firma manuscrita. Guarde el documento original en papel en un lugar seguro (caja fuerte o notaría) y cargue aquí una foto o escaneo para que su beneficiario sepa que existe y dónde está el original.\n' +
+      '2. Carta de instrucciones firmada: También puede adaptar el texto inferior, imprimirlo, firmarlo con bolígrafo y después cargar una foto o escaneo PDF de esa hoja firmada en Lifesign-Watcher.',
+    willModalEditorLbl: 'Adapte libremente este modelo antes de imprimirlo o copiarlo a mano:',
+    btnPrintWill: '🖨 Imprimir (para firmar o copiar a mano)',
+    btnInsertWillText: '📥 Añadir también este texto a mi carta',
+    btnCloseWill: 'Cerrar',
+    willSampleBody:
+      'MI DECLARACIÓN PERSONAL / TESTAMENTO PERSONAL\n' +
+      '=============================================\n\n' +
+      'Yo, {owner}, nacido/a el [fecha de nacimiento] en [lugar de nacimiento], con domicilio en [dirección completa], en pleno uso de mis facultades mentales y libremente declaro lo siguiente:\n\n' +
+      '1. Persona de confianza / beneficiario:\n' +
+      '   Deseo que {ben} tome conocimiento de mis disposiciones personales, respetando siempre todas las normas legales y declaraciones fiscales ante notario y Hacienda.\n\n' +
+      '2. Mis deseos y disposiciones particulares:\n' +
+      '   - [Describa aquí con sus propias palabras sus deseos sobre sus bienes, recuerdos personales o funeral]\n\n' +
+      '3. Ubicación del documento original firmado en papel:\n' +
+      '   El ejemplar original en papel firmado de mi puño y letra se encuentra guardado en: [ej. mi caja fuerte en casa / en la Notaría ...].\n\n' +
+      'En [Ciudad], a {date}.\n\n\n' +
+      'Firma personal:\n\n\n' +
+      '________________________________________\n' +
+      '({owner})\n',
     savedAtFeedback: '✔ Guardado con seguridad a las {time}',
 
     benCardTitle: '¿A quién debemos avisar por correo electrónico?',

@@ -13,9 +13,10 @@ Deze applicatie is speciaal ontworpen voor mensen die alleen zijn en hun belangr
 
 ### 1. Schrijf uw brief & bewaar uw Ontsleutelkaartje (*Tabblad 2: Mijn Brief*)
 1. Kies eventueel de map op uw toestel (of uw eigen Proton Drive / Google Drive map) waarin uw eigen kopie bewaard wordt.
-2. Schrijf uw brief met behulp van de groene invulknoppen (*Kluis, Paswoorden/USB, Huisdieren, Notaris, Abonnementen, Afscheidswoord*).
-3. Klik op **"🖨 Ontsleutelkaartje Tonen / Afdrukken"** om uw persoonlijke ontsleutelcode af te drukken of over te schrijven op een kaartje (voor thuis of in een gesloten envelop voor uw begunstigde).
-4. Klik op **"💾 Mijn Brief Veilig Opslaan"**.
+2. Schrijf uw brief met behulp van de groene invulknoppen (*Kluis, Paswoorden/USB, Huisdieren, Notaris, Abonnementen, Afscheidswoord, Wettelijke Opmerking*).
+3. **Optioneel (`v2.0`) — Eigen ondertekende brief of Persoonlijk Testament inladen:** Klik op **"📜 Voorbeeld Persoonlijk Testament bekijken / afdrukken"** voor een kant-en-klaar voorbeeld met wettelijke uitleg over een rechtsgeldig handgeschreven testament, of klik op **"📎 Eigen brief of ondertekende scan inladen (Foto / PDF / Tekst)"** om een foto of scan met uw persoonlijke handtekening versleuteld bij uw dossier te voegen.
+4. Klik op **"🖨 Ontsleutelkaartje Tonen / Afdrukken"** om uw persoonlijke ontsleutelcode af te drukken of over te schrijven op een kaartje (voor thuis of in een gesloten envelop voor uw begunstigde).
+5. Klik op **"💾 Mijn Brief Veilig Opslaan"**.
 
 ### 2. Vul het e-mailadres van uw begunstigde & controle-interval in (*Tabblad 3: Begunstigde & Datum*)
 1. Vul de naam en het **e-mailadres** van uw vertrouwenspersoon (begunstigde) in.
