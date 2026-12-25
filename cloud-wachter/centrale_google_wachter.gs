@@ -154,11 +154,10 @@ const MAIL_I18N = {
 function startCentraleWachter() {
   const sheet = getOrCreateSheet_();
 
+  // Verwijder ALLE bestaande triggers zodat er nooit 2 triggers tegelijk actief zijn
   const triggers = ScriptApp.getProjectTriggers();
   for (let i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'dagelijkseControleAlleGebruikers') {
-      ScriptApp.deleteTrigger(triggers[i]);
-    }
+    ScriptApp.deleteTrigger(triggers[i]);
   }
 
   ScriptApp.newTrigger('dagelijkseControleAlleGebruikers')
@@ -167,83 +166,217 @@ function startCentraleWachter() {
     .atHour(9)
     .create();
 
+  const opgeruimd = ruimDubbeleKluizenOp();
   const quota = MailApp.getRemainingDailyQuota();
-  Logger.log('Lifesign-Watcher Centrale Cloud-Wachter is ACTIEF op tabblad "' + sheet.getName() + '"! Dagelijks mailquota: ' + quota);
+  Logger.log('Lifesign-Watcher Centrale Cloud-Wachter is ACTIEF op tabblad "' + sheet.getName() + '"! Dubbele test-rijen opgeruimd: ' + opgeruimd + '. Dagelijks mailquota: ' + quota);
+}
+
+/**
+ * Ruimt oudere dubbele test-rijen voor dezelfde gebruiker op in de spreadsheet
+ * (bewaart altijd de meest recent gebruikte rij).
+ */
+function ruimDubbeleKluizenOp() {
+  const sheet = getOrCreateSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 3) return 0;
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 3).getValues();
+  const bestRowByOwner = {};
+  const parsedRows = [];
+
+  for (let r = 0; r < data.length; r++) {
+    const vaultId = String(data[r][0] || '');
+    const rawJson = String(data[r][1] || '');
+    if (!vaultId || !rawJson) continue;
+    let vault;
+    try { vault = JSON.parse(rawJson); } catch (_) { continue; }
+    const ownerEmail = String(vault.ownerEmail || '').trim().toLowerCase();
+    if (!ownerEmail) continue;
+    const benEmail = String(vault.beneficiaryEmail || '').trim().toLowerCase();
+    const pairKey = ownerEmail + '|' + benEmail;
+    const ts = getVaultActivityTimestamp_(vault, data[r][2]);
+    parsedRows.push({ sheetRow: r + 2, ownerEmail: ownerEmail, pairKey: pairKey, hasBen: Boolean(benEmail), ts: ts });
+
+    if (!bestRowByOwner[pairKey] || ts >= bestRowByOwner[pairKey].ts) {
+      bestRowByOwner[pairKey] = { sheetRow: r + 2, ts: ts };
+    }
+  }
+
+  // Verzamel rijen om te verwijderen (oudere duplicaten van hetzelfde owner+beneficiary paar, of lege test-rijen naast een echte rij)
+  const newestAnyForOwner = {};
+  for (let i = 0; i < parsedRows.length; i++) {
+    const p = parsedRows[i];
+    if (!newestAnyForOwner[p.ownerEmail] || p.ts >= newestAnyForOwner[p.ownerEmail].ts) {
+      newestAnyForOwner[p.ownerEmail] = p;
+    }
+  }
+
+  const rowsToDelete = [];
+  for (let i = 0; i < parsedRows.length; i++) {
+    const p = parsedRows[i];
+    const bestPair = bestRowByOwner[p.pairKey];
+    if (bestPair && bestPair.sheetRow !== p.sheetRow) {
+      rowsToDelete.push(p.sheetRow);
+    } else if (!p.hasBen && newestAnyForOwner[p.ownerEmail] && newestAnyForOwner[p.ownerEmail].sheetRow !== p.sheetRow) {
+      rowsToDelete.push(p.sheetRow);
+    }
+  }
+
+  rowsToDelete.sort(function(a, b) { return b - a; });
+  for (let i = 0; i < rowsToDelete.length; i++) {
+    sheet.deleteRow(rowsToDelete[i]);
+  }
+  return rowsToDelete.length;
+}
+
+function getVaultActivityTimestamp_(vault, sheetUpdatedCell) {
+  const t1 = Date.parse((vault && vault.status && vault.status.lastCheckIn) || '') || 0;
+  const t2 = Date.parse((vault && vault.updatedAt) || '') || 0;
+  const t3 = Date.parse(String(sheetUpdatedCell || '')) || 0;
+  return Math.max(t1, t2, t3);
 }
 
 /**
  * Dagelijkse automatische controle over alle rijen in de spreadsheet
+ * - Met LockService zodat twee triggers nooit tegelijk kunnen draaien
+ * - Met ontdubbeling zodat 1 persoon NOOIT 2 herinneringsmails op dezelfde dag krijgt
  */
 function dagelijkseControleAlleGebruikers() {
-  const sheet = getOrCreateSheet_();
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    Logger.log('Controle draait al in een andere trigger; overgeslagen.');
+    return;
+  }
 
-  const lastCol = Math.max(sheet.getLastColumn(), 4);
-  const data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  const now = new Date();
-  let serviceUrl = '';
-  try { serviceUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
+  try {
+    const sheet = getOrCreateSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
 
-  for (let r = 0; r < data.length; r++) {
-    const row = data[r];
-    const vaultId = String(row[0] || '');
-    const rawJson = String(row[1] || '');
-    if (!vaultId || !rawJson) continue;
+    const lastCol = Math.max(sheet.getLastColumn(), 4);
+    const data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    const now = new Date();
+    const todayYmd = Utilities.formatDate(now, Session.getScriptTimeZone() || 'Europe/Brussels', 'yyyy-MM-dd');
+    const props = PropertiesService.getScriptProperties();
+    let serviceUrl = '';
+    try { serviceUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
 
-    let vault;
-    try { vault = JSON.parse(rawJson); } catch (_) { continue; }
+    // Stap 1: Bepaal per gebruiker (ownerEmail + beneficiaryEmail, én per ownerEmail) wat de meest recente actieve kluis-rij is.
+    // Zo sturen oude/dubbele test-rijen (bv. van een losse installatie zonder koppelcode) NOOIT een 2de mail!
+    const bestRowForPair = {};
+    const bestRowForOwner = {};
+    const entries = [];
 
-    const webUrl = String(vault.webAppUrl || serviceUrl || '').trim();
-    const due = new Date(vault.status && vault.status.nextDueDate);
-    if (isNaN(due.getTime()) || now.getTime() < due.getTime()) continue;
+    for (let r = 0; r < data.length; r++) {
+      const row = data[r];
+      const vaultId = String(row[0] || '');
+      const rawJson = String(row[1] || '');
+      if (!vaultId || !rawJson) continue;
+      let vault;
+      try { vault = JSON.parse(rawJson); } catch (_) { continue; }
 
-    const daysOverdue = Math.floor((now.getTime() - due.getTime()) / (1000 * 3600 * 24));
-    let changed = false;
+      const ownerEmail = String(vault.ownerEmail || '').trim().toLowerCase();
+      const benEmail = String(vault.beneficiaryEmail || '').trim().toLowerCase();
+      const ts = getVaultActivityTimestamp_(vault, row[2]);
+      const pairKey = (ownerEmail && benEmail) ? (ownerEmail + '|' + benEmail) : '';
 
-    if ((daysOverdue === 0 || daysOverdue === 3 || daysOverdue === 5) && vault.status.lastOwnerReminderDay !== daysOverdue) {
-      try {
-        stuurEigenaarHerinnering_(vault, daysOverdue, webUrl);
-        vault.status.lastOwnerReminderDay = daysOverdue;
-        changed = true;
-      } catch (e) {
-        Logger.log('Herinnering fout (' + vaultId + '): ' + e.message);
+      entries.push({ r: r, row: row, vaultId: vaultId, vault: vault, ownerEmail: ownerEmail, pairKey: pairKey, ts: ts });
+
+      if (pairKey && (!bestRowForPair[pairKey] || ts >= bestRowForPair[pairKey].ts)) {
+        bestRowForPair[pairKey] = { r: r, ts: ts };
+      }
+      if (ownerEmail && (!bestRowForOwner[ownerEmail] || ts >= bestRowForOwner[ownerEmail].ts)) {
+        bestRowForOwner[ownerEmail] = { r: r, ts: ts };
       }
     }
 
-    const stage1Days = Number(vault.stage1Days) || 7;
-    const stage2Days = Number(vault.stage2Days) || 14;
+    const sentOwnerReminderInRun = {};
 
-    if (vault.enableStage1 !== false && daysOverdue >= stage1Days && !vault.status.stage1Sent) {
-      try {
-        verstuurStap1_(vault, false, false);
-        vault.status.stage1Sent = true;
-        changed = true;
-      } catch (e) {
-        Logger.log('Stap 1 fout (' + vaultId + '): ' + e.message);
+    for (let idx = 0; idx < entries.length; idx++) {
+      const item = entries[idx];
+      const r = item.r;
+      const row = item.row;
+      const vaultId = item.vaultId;
+      const vault = item.vault;
+
+      // Sla verouderde dubbele rijen van dezelfde persoon over
+      if (item.pairKey && bestRowForPair[item.pairKey] && bestRowForPair[item.pairKey].r !== r) {
+        continue;
       }
-    }
+      if (item.ownerEmail && !item.pairKey && bestRowForOwner[item.ownerEmail] && bestRowForOwner[item.ownerEmail].r !== r) {
+        continue;
+      }
 
-    const effStage2 = vault.enableStage1 !== false ? stage2Days : stage1Days;
-    if (daysOverdue >= effStage2 && !vault.status.stage2Sent) {
-      try {
-        if (!vault.dossierToken) {
-          vault.dossierToken = makeDossierToken_();
+      const webUrl = String(vault.webAppUrl || serviceUrl || '').trim();
+      const due = new Date(vault.status && vault.status.nextDueDate);
+      if (isNaN(due.getTime()) || now.getTime() < due.getTime()) continue;
+
+      const daysOverdue = Math.floor((now.getTime() - due.getTime()) / (1000 * 3600 * 24));
+      let changed = false;
+
+      // Stuur MAXIMAAL 1 herinneringsmail per ownerEmail per kalenderdag
+      const isPrimaryOwnerRow = !item.ownerEmail || !bestRowForOwner[item.ownerEmail] || bestRowForOwner[item.ownerEmail].r === r;
+      const ownerPropKey = item.ownerEmail ? ('rem_' + sha256Hex_(item.ownerEmail).slice(0, 24)) : '';
+      const alreadyMailedToday = Boolean(
+        (item.ownerEmail && sentOwnerReminderInRun[item.ownerEmail]) ||
+        (ownerPropKey && props.getProperty(ownerPropKey) === todayYmd) ||
+        (vault.status && vault.status.lastOwnerReminderDate === todayYmd)
+      );
+
+      if (
+        isPrimaryOwnerRow &&
+        !alreadyMailedToday &&
+        (daysOverdue === 0 || daysOverdue === 3 || daysOverdue === 5) &&
+        vault.status.lastOwnerReminderDay !== daysOverdue
+      ) {
+        try {
+          stuurEigenaarHerinnering_(vault, daysOverdue, webUrl);
+          vault.status.lastOwnerReminderDay = daysOverdue;
+          vault.status.lastOwnerReminderDate = todayYmd;
+          if (item.ownerEmail) sentOwnerReminderInRun[item.ownerEmail] = true;
+          if (ownerPropKey) props.setProperty(ownerPropKey, todayYmd);
           changed = true;
+        } catch (e) {
+          Logger.log('Herinnering fout (' + vaultId + '): ' + e.message);
         }
-        const encryptedHtml = joinChunks_(row.slice(3));
-        verstuurStap2_(vault, encryptedHtml, false, false, webUrl);
-        vault.status.stage2Sent = true;
-        changed = true;
-      } catch (e) {
-        Logger.log('Stap 2 fout (' + vaultId + '): ' + e.message);
+      }
+
+      const stage1Days = Number(vault.stage1Days) || 7;
+      const stage2Days = Number(vault.stage2Days) || 14;
+
+      if (vault.enableStage1 !== false && daysOverdue >= stage1Days && !vault.status.stage1Sent) {
+        try {
+          verstuurStap1_(vault, false, false);
+          vault.status.stage1Sent = true;
+          changed = true;
+        } catch (e) {
+          Logger.log('Stap 1 fout (' + vaultId + '): ' + e.message);
+        }
+      }
+
+      const effStage2 = vault.enableStage1 !== false ? stage2Days : stage1Days;
+      if (daysOverdue >= effStage2 && !vault.status.stage2Sent) {
+        try {
+          if (!vault.dossierToken) {
+            vault.dossierToken = makeDossierToken_();
+            changed = true;
+          }
+          const encryptedHtml = joinChunks_(row.slice(3));
+          verstuurStap2_(vault, encryptedHtml, false, false, webUrl);
+          vault.status.stage2Sent = true;
+          changed = true;
+        } catch (e) {
+          Logger.log('Stap 2 fout (' + vaultId + '): ' + e.message);
+        }
+      }
+
+      if (changed) {
+        sheet.getRange(r + 2, 2).setValue(JSON.stringify(vault));
+        sheet.getRange(r + 2, 3).setValue(new Date().toISOString());
       }
     }
-
-    if (changed) {
-      sheet.getRange(r + 2, 2).setValue(JSON.stringify(vault));
-      sheet.getRange(r + 2, 3).setValue(new Date().toISOString());
-    }
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -314,7 +447,7 @@ function doGet(e) {
 
   return HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;max-width:540px;margin:40px auto;padding:28px;border-radius:14px;background:#ecfdf5;border:2px solid #10856a;text-align:center;">' +
-    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v1.3) is actief!</h2>' +
+    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v1.8) is actief!</h2>' +
     '<p style="color:#1f2937;">Plak deze Web-app URL onderaan in uw Lifesign-Watcher app bij <em>Cloud-Wachter verbinding</em>.</p>' +
     '</div>'
   ).setTitle('Lifesign-Watcher Cloud-Wachter').addMetaTag('viewport', 'width=device-width, initial-scale=1');
