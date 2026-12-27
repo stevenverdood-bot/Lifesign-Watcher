@@ -1,47 +1,71 @@
 # 💚 Lifesign-Watcher (`v2.0`)
 
-**Persoonlijke Digitale Nalatenschap & Welzijnswachter** voor alleenstaanden — beschikbaar voor **macOS**, **Android**, **iPhone / iPad** en **Web** in **5 talen** (*Nederlands, Français, Deutsch, English, Español*).
+**Personal Digital Legacy & Wellness Check-In App** — available for **macOS**, **Android**, **iPhone / iPad**, and **Web** in **5 languages** (*English, Nederlands, Français, Deutsch, Español*).
 
-Ontworpen om eenvoudig, rustig en zonder enige technische kennis te gebruiken, met een extra grote schermvullende groene **`✔ JA, ALLES IS OK`**-knop en **100% Zero-Knowledge AES-256 versleuteling**.
+Designed to be calm, reassuring, and effortless to use **without any technical knowledge**, featuring an extra-large full-screen green **`✔ YES, EVERYTHING IS OK`** button and **100% Zero-Knowledge AES-256 encryption**.
 
 ---
 
-## 📲 Direct Installeren & Gebruiken
+## 🎯 What Is Lifesign-Watcher Used For?
 
-### 1. 📱 iPhone, iPad & Web-App (Gratis, zonder App Store)
-1. Open in **Safari** op uw iPhone of iPad:  
+Many people live alone — singles, seniors, expats, or independent individuals who do not have someone next to them every day. At the same time, everyone carries important **practical and digital baggage**:
+
+* 🔐 **Safe combinations, physical key locations, and important household documents**
+* 💻 **Passwords, PIN codes, master keys, crypto wallets, and encrypted USB drives**
+* ✍️ **A personally signed letter or handwritten will instructions** (photo, scan, or PDF)
+* 🐾 **Urgent care instructions for pets**, plants, or home maintenance
+* ⚖️ **Notary details, insurance policies, bank accounts, and subscriptions to cancel**
+* 💌 **Personal farewell messages and practical wishes**
+
+While you are alive and well, you naturally want to keep this sensitive information **completely private**. Yet if you pass away or become permanently incapacitated, a chosen **trusted person (beneficiary)** needs this information to handle your affairs properly and respectfully.
+
+**Lifesign-Watcher solves this dilemma:**
+1. **Periodic Life-Sign Check-In:** At an interval you choose yourself (*multiple times a day, daily, weekly, or monthly*), the app shows a clear, senior-friendly full-screen prompt asking if everything is okay. One tap on the giant green **`✔ YES, EVERYTHING IS OK`** button resets your timer — nothing is sent.
+2. **Automatic Action Only If You Stop Responding:**
+   * **Step 1 — Gentle Wellness Check (e.g. after 7 days of no response):** Your trusted contact first receives a plain wellness-check email asking them to check on you (for example, in case you are in the hospital or lost your phone) — **without** revealing any secret codes or letters yet.
+   * **Step 2 — Encrypted Personal Dossier (e.g. after 14 days of no response):** Only if you still have not confirmed after the second waiting period does the Cloud Watcher automatically email your encrypted personal dossier (`LifeSign_Dossier.html`) to your beneficiary, including plain-language legal guidance regarding inheritance rules and estate tax obligations.
+3. **100% Private While You Live (Zero-Knowledge):** Your letter and optional signed scan stay readable in a folder you choose on your own device, and are encrypted locally on your device (`AES-256-GCM`) using your personal Decryption Key (`LS-XXXX-XXXX-XXXX`) *before* ever reaching the Cloud Watcher. **Nobody — not even the server or administrator — can ever read a single word of your letter without your physical Decryption Key Card.**
+
+---
+
+## 📲 Install & Use Directly
+
+### 1. 📱 iPhone, iPad & Web App (Free, no App Store required)
+1. Open **Safari** on your iPhone or iPad and go to:  
    👉 **https://stevenverdood-bot.github.io/Lifesign-Watcher/**
-2. Tik in Safari op de **Deel-knop** (*vierkantje met pijltje omhoog* `⬆`).
-3. Kies **"Zet op beginscherm"** (*Add to Home Screen*) en tik op **Voeg toe**.
-4. Er staat nu een echt **Lifesign-Watcher** icoontje op uw iPhone/iPad dat schermvullend opent!
+2. Tap the **Share** button in Safari (*square with upward arrow* `⬆`).
+3. Choose **"Add to Home Screen"** and tap **Add**.
+4. A dedicated **Lifesign-Watcher** app icon now appears on your Home Screen and opens full-screen like a native app!
 
 ### 2. 🍎 macOS App (Apple Silicon Mac)
-* Download **[Lifesign-Watcher-macOS.zip](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest/download/Lifesign-Watcher-macOS.zip)** bij [Releases](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest).
-* Pak het zip-bestand uit en sleep **`Lifesign-Watcher.app`** naar uw map **`Apps` (`Applications`)**.
+* Download **[Lifesign-Watcher-macOS.zip](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest/download/Lifesign-Watcher-macOS.zip)** from [Releases](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest).
+* Unzip the file and drag **`Lifesign-Watcher.app`** into your **`Applications`** folder.
 
 ### 3. 🤖 Android App (`.apk`)
-* Download **[Lifesign-Watcher-Android.apk](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest/download/Lifesign-Watcher-Android.apk)** bij [Releases](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest) en open het bestand op uw Android-telefoon of tablet om te installeren.
+* Download **[Lifesign-Watcher-Android.apk](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest/download/Lifesign-Watcher-Android.apk)** from [Releases](https://github.com/stevenverdood-bot/Lifesign-Watcher/releases/latest) and open the file on your Android phone or tablet to install it.
 
 ---
 
-## ✨ Belangrijkste Eigenschappen
+## ✨ Key Features
 
-* **🌍 5 Talen:** Volledig te gebruiken in **Nederlands, Frans, Duits, Engels en Spaans** (met mogelijkheid om voor uw begunstigde een aparte taal te kiezen).
-* **🔒 100% Zero-Knowledge Privacy (AES-256-GCM):** Uw brief (én optionele ondertekende bijlage) blijft leesbaar op uw eigen toestel en wordt vóór verzending naar de Cloud-Wachter lokaal versleuteld met uw persoonlijke ontsleutelcode (`LS-XXXX-XXXX-XXXX`). Zelfs de Cloud-Wachter of beheerder kan nooit één letter van uw brief lezen.
-* **✍️ Eigen ondertekende brief / scan & Persoonlijk Testament (`v2.0`):** Bekijk, pas aan en druk een voorbeeld van een *Eigenhandig Persoonlijk Testament & Ondertekende Brief* af (inclusief duidelijke wettelijke aandachtspunten), en laad een **foto, scan of PDF met uw echte handtekening** in die automatisch mee AES-256 versleuteld wordt in uw dossier.
-* **⚖️ Wettelijke & fiscale waarschuwing voor begunstigden:** Automatische, begrijpelijke toelichting in alle 5 talen over aangifteplicht van nalatenschap en erfbelasting/successierechten.
-* **🟢 Senior-vriendelijke reuze OK-knop:** Schermvullende groene **`✔ JA, ALLES IS OK`**-knop met extra grote letters en hoog contrast.
-* **⏰ Vrij te kiezen controle-interval:** Meerdere keren per dag (2 of 3 tijdstippen), dagelijks, wekelijks of maandelijks + optionele **lage-batterij pop-up** (bv. bij `10%` of `5%`).
-* **🛡 2-Staps veiligheid:** Standaard eerst een gewone *Welzijnscheck-mail* (zonder geheime codes, bv. na 7 dagen bij ziekenhuisopname) en pas daarna (bv. na 14 dagen) het versleutelde persoonlijke dossier met een **1-klik groene browser-openknop** én offline `.html`-bijlage.
-* **🔄 Koppeling meerdere toestellen:** Koppel eenvoudig uw Mac, Android-telefoon en/of iPhone aan dezelfde klok met één koppelcode.
-
----
-
-## 📖 Documentatie in deze repository
-
-* [HANDLEIDING.md](HANDLEIDING.md) — Eenvoudige stap-voor-stap gebruikershandleiding
-* [cloud-wachter/CLOUD_WACHTER_OPZETTEN.md](cloud-wachter/CLOUD_WACHTER_OPZETTEN.md) — Uitleg om eventueel een eigen gratis Google Spreadsheet Cloud-Wachter op te zetten
+* **🌍 5 Languages Built In:** Switch the entire app instantly between **English, Dutch, French, German, and Spanish** — and even choose a separate language specifically for the emails sent to your beneficiary.
+* **🟢 Senior-Friendly Full-Screen Check-In Button:** Extra-large typography, high contrast, and a giant green **`✔ YES, EVERYTHING IS OK`** button designed so anyone — including elderly or non-technical users — can confirm with ease.
+* **⏰ Flexible Check-In Schedules & Low-Battery Alert:** Choose check-ins **2 or 3 times per day, daily, weekly, or monthly** at your preferred times, plus an optional **low-battery check-in pop-up** (e.g. at `10%` or `5%` battery) so you can confirm before your phone powers off.
+* **☁️ Works 24/7 — Even If Your Phone Battery Dies or Your Mac Is Off:** Paired with a free (`€ 0/month`) 24/7 Cloud Watcher that monitors your countdown clock independently and delivers the emails even when all your devices are offline.
+* **🔄 Multi-Device Sync:** Link your Mac at home and your Android phone or iPhone on the go using a single Sync Code. Confirming **"Everything is OK"** on your phone while at work automatically updates your Mac at home as well.
+* **✍️ Load Your Own Signed Letter / Scan & Personal Will Sample (`v2.0`):**
+  * View, customize, and print a clear sample of a **Personal Handwritten Will & Signed Letter** (including plain-language legal notes on holographic wills).
+  * Attach a **photo, scan, or PDF with your real handwritten signature** (or import a `.txt` letter) — automatically encrypted with AES-256 inside your dossier.
+* **⚖️ Legal & Inheritance Tax Disclaimer for Beneficiaries:** Automatically informs the recipient in clear, non-legalistic language that accessing a deceased person's home, safe, or assets is subject to national inheritance laws and mandatory estate/tax declarations.
+* **🧪 Safe Test Mode:** Preview all pop-ups, sample letters, and send a real encrypted test email exclusively to your own email address at any time without alarming your beneficiary.
 
 ---
 
-**Concept & Realisatie:** © 2026 **Steven Verdood** — Alle rechten voorbehouden.
+## 📖 Documentation in This Repository
+
+* [HANDLEIDING.md](HANDLEIDING.md) — Step-by-step user guide (Dutch; full 5-language help is built directly into Tab 1 & the `?` Help menu inside the app)
+* [cloud-wachter/CLOUD_WACHTER_OPZETTEN.md](cloud-wachter/CLOUD_WACHTER_OPZETTEN.md) — Instructions for optionally hosting your own private, free (`€ 0/month`) Google Spreadsheet Cloud Watcher
+
+---
+
+**Concept & Created by:** © 2026 **Steven Verdood** — All rights reserved.
