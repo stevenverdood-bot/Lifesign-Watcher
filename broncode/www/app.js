@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v2.1'):
-  const APP_VERSION = 'v2.1';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v2.2'):
+  const APP_VERSION = 'v2.2';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -294,6 +294,9 @@
     dailyTime3: '14:00',
     enableLowBatteryPopup: false,
     lowBatteryThreshold: 10,
+    enableGpsInStage1: false,
+    enableAndroidBgGps: false,
+    lastLocation: null,
     enableStage1: true,
     stage1Days: 7,
     stage2Days: 14,
@@ -806,6 +809,272 @@ function drukBriefAf(){
       }
     }
     ensureRecipientsMigrated();
+    pullCachedAndroidNativeLocation();
+  }
+
+  function hasAndroidNativeGps() {
+    return Boolean(isCapacitor && window.AndroidGpsBridge && typeof window.AndroidGpsBridge.hasLocationPermission === 'function');
+  }
+
+  function isNewerLocation(cand, current) {
+    if (!cand || typeof cand.lat !== 'number' || typeof cand.lng !== 'number' || isNaN(cand.lat) || isNaN(cand.lng)) {
+      return false;
+    }
+    if (!current || typeof current.lat !== 'number' || typeof current.lng !== 'number') {
+      return true;
+    }
+    const tCand = Date.parse(cand.capturedAt || '') || 0;
+    const tCurr = Date.parse(current.capturedAt || '') || 0;
+    return tCand >= tCurr;
+  }
+
+  function pullCachedAndroidNativeLocation() {
+    if (!hasAndroidNativeGps()) return;
+    try {
+      const raw = window.AndroidGpsBridge.getSavedLocationJson();
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (isNewerLocation(parsed, state.lastLocation)) {
+          state.lastLocation = parsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function syncAndroidBackgroundGpsService() {
+    if (!hasAndroidNativeGps()) return;
+    try {
+      pullCachedAndroidNativeLocation();
+      const shouldRun = Boolean(state.enableGpsInStage1 && state.enableAndroidBgGps);
+      window.AndroidGpsBridge.configureBackgroundGps(
+        shouldRun,
+        getCleanCloudUrl(),
+        state.vaultId || '',
+        state.authKey || '',
+        t('bgGpsNotifTitle'),
+        t('bgGpsNotifBody')
+      );
+    } catch (_) {}
+  }
+
+  async function readCurrentBatteryPct() {
+    if (navigator.getBattery) {
+      try {
+        const b = await navigator.getBattery();
+        if (b && typeof b.level === 'number') {
+          return Math.round(b.level * 100);
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  let lastAutoGpsCaptureTs = 0;
+  let gpsCaptureInFlight = false;
+
+  function requestBrowserGeolocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        return reject({ code: 2 });
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(pos),
+        (err1) => {
+          if (err1 && err1.code === 1) {
+            return reject(err1);
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos2) => resolve(pos2),
+            (err2) => reject(err2 || err1),
+            { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 14000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  function requestAndroidNativeFix() {
+    return new Promise((resolve, reject) => {
+      if (!hasAndroidNativeGps()) {
+        return reject({ code: 2 });
+      }
+      let settled = false;
+      const finish = (ok, val) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('lifesign-native-gps', onFix);
+        window.removeEventListener('lifesign-gps-perm', onPerm);
+        if (ok) resolve(val); else reject(val);
+      };
+      const onFix = (evt) => {
+        const d = (evt && evt.detail) || {};
+        if (d.ok && d.loc) {
+          finish(true, d.loc);
+        } else {
+          finish(false, { code: d.reason === 'denied' ? 1 : 2 });
+        }
+      };
+      const onPerm = (evt) => {
+        const d = (evt && evt.detail) || {};
+        if (d.granted) {
+          try { window.AndroidGpsBridge.triggerImmediateFix(); } catch (_) { finish(false, { code: 2 }); }
+        } else {
+          finish(false, { code: 1 });
+        }
+      };
+      window.addEventListener('lifesign-native-gps', onFix);
+      window.addEventListener('lifesign-gps-perm', onPerm);
+      setTimeout(() => finish(false, { code: 3 }), 15000);
+
+      try {
+        if (window.AndroidGpsBridge.hasLocationPermission()) {
+          window.AndroidGpsBridge.triggerImmediateFix();
+        } else {
+          window.AndroidGpsBridge.requestLocationPermission();
+        }
+      } catch (_) {
+        finish(false, { code: 2 });
+      }
+    });
+  }
+
+  async function captureAndUploadGpsLocation(silent = true) {
+    // Op Mac thuis meten we bewust GEEN desktop-locatie zodat de buitenlocatie van gsm/iPhone nooit wordt overschreven
+    if (isElectron) return false;
+    if (silent && !state.enableGpsInStage1) return false;
+    if (gpsCaptureInFlight) return false;
+
+    const nowMs = Date.now();
+    if (silent && (nowMs - lastAutoGpsCaptureTs) < 4 * 60 * 1000) {
+      return false;
+    }
+
+    gpsCaptureInFlight = true;
+    if (!silent && $('gpsStatusLine')) {
+      $('gpsStatusLine').textContent = t('gpsStatusFetching');
+    }
+
+    try {
+      let locObj = null;
+      if (hasAndroidNativeGps()) {
+        try {
+          locObj = await requestAndroidNativeFix();
+        } catch (nativeErr) {
+          if (nativeErr && nativeErr.code === 1) throw nativeErr;
+          const pos = await requestBrowserGeolocation();
+          locObj = {
+            lat: Math.round(pos.coords.latitude * 1000000) / 1000000,
+            lng: Math.round(pos.coords.longitude * 1000000) / 1000000,
+            accuracy: Math.max(1, Math.round(pos.coords.accuracy || 25)),
+            capturedAt: new Date(pos.timestamp || Date.now()).toISOString(),
+            device: 'Android'
+          };
+        }
+      } else {
+        const pos = await requestBrowserGeolocation();
+        locObj = {
+          lat: Math.round(pos.coords.latitude * 1000000) / 1000000,
+          lng: Math.round(pos.coords.longitude * 1000000) / 1000000,
+          accuracy: Math.max(1, Math.round(pos.coords.accuracy || 25)),
+          capturedAt: new Date(pos.timestamp || Date.now()).toISOString(),
+          device: isIosBrowser ? 'iPhone/iPad' : 'Web'
+        };
+      }
+
+      const battPct = await readCurrentBatteryPct();
+      if (battPct !== null && !locObj.batteryPct) {
+        locObj.batteryPct = battPct;
+      }
+
+      state.lastLocation = locObj;
+      lastAutoGpsCaptureTs = Date.now();
+      await saveConfigOnly();
+      syncAndroidBackgroundGpsService();
+      renderGpsStatusUI();
+
+      if (getCleanCloudUrl()) {
+        await callCloudWatcher('/api/location', {
+          enableGpsInStage1: Boolean(state.enableGpsInStage1),
+          lastLocation: state.lastLocation
+        });
+      }
+
+      if (!silent) {
+        showToast(t('toastGpsUpdated'));
+      }
+      return true;
+    } catch (err) {
+      renderGpsStatusUI();
+      if (!silent) {
+        const msg = (err && err.code === 1) ? t('errGpsDenied') : t('errGpsUnavailable');
+        showToast(msg);
+      }
+      return false;
+    } finally {
+      gpsCaptureInFlight = false;
+    }
+  }
+
+  function renderGpsStatusUI() {
+    if (!$('gpsStage1DetailsBox')) return;
+    pullCachedAndroidNativeLocation();
+    const gpsOn = Boolean($('enableGpsInStage1') ? $('enableGpsInStage1').checked : state.enableGpsInStage1);
+    $('gpsStage1DetailsBox').style.display = gpsOn ? 'block' : 'none';
+
+    if ($('androidBgGpsRow')) $('androidBgGpsRow').style.display = isCapacitor ? 'block' : 'none';
+    if ($('iosGpsHintEl')) $('iosGpsHintEl').style.display = (!isCapacitor && !isElectron) ? 'block' : 'none';
+    if ($('macGpsHintEl')) $('macGpsHintEl').style.display = isElectron ? 'block' : 'none';
+    if ($('btnTestGpsNow')) $('btnTestGpsNow').style.display = isElectron ? 'none' : 'inline-flex';
+
+    const loc = state.lastLocation;
+    const statusEl = $('gpsStatusLine');
+    const mapsBtn = $('btnOpenGpsMaps');
+    if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+      const coordsStr = `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`;
+      const accStr = String(Math.max(1, Math.round(Number(loc.accuracy) || 20)));
+      const timeStr = formatLocalizedDate(loc.capturedAt);
+      if (statusEl) {
+        statusEl.textContent = t('gpsStatusSaved', { coords: coordsStr, acc: accStr, time: timeStr });
+      }
+      if (mapsBtn) {
+        mapsBtn.href = `https://www.google.com/maps?q=${encodeURIComponent(loc.lat + ',' + loc.lng)}`;
+        mapsBtn.style.display = 'inline-flex';
+      }
+    } else {
+      if (statusEl) statusEl.textContent = t('gpsStatusNone');
+      if (mapsBtn) mapsBtn.style.display = 'none';
+    }
+  }
+
+  function buildStage1GpsTextAppend() {
+    if (!state.enableGpsInStage1) return '';
+    pullCachedAndroidNativeLocation();
+    const loc = state.lastLocation;
+    if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return '';
+    const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+    const mapsUrl = `https://www.google.com/maps?q=${loc.lat},${loc.lng}`;
+    const benLang = getEffectiveBenLang();
+    const locale = (I18N[benLang] && I18N[benLang].locale) || 'nl-BE';
+    let timeStr = loc.capturedAt || '-';
+    try {
+      const dt = new Date(loc.capturedAt);
+      if (!isNaN(dt.getTime())) {
+        timeStr = dt.toLocaleString(locale, {
+          day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      }
+    } catch (_) {}
+    const battLine = loc.batteryPct ? `\n- ${bt('mailGpsBattLbl', { pct: loc.batteryPct })}` : '';
+    return (
+      `\n\n--------------------------------------------------\n` +
+      `${bt('mailGpsHeader', { owner: ownerLbl })}\n` +
+      `- ${bt('mailGpsTimeLbl')} ${timeStr}\n` +
+      `- ${bt('mailGpsCoordsLbl')} ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)} (${bt('mailGpsAccLbl', { acc: Math.max(1, Math.round(loc.accuracy || 20)) })})` +
+      battLine +
+      `\n- Google Maps: ${mapsUrl}\n` +
+      `--------------------------------------------------`
+    );
   }
 
   function splitEmailTokens(rawStr) {
@@ -1153,6 +1422,8 @@ function drukBriefAf(){
         enableDailyTime3: state.enableDailyTime3,
         dailyTime3: state.dailyTime3,
         enableStage1: state.enableStage1,
+        enableGpsInStage1: Boolean(state.enableGpsInStage1),
+        lastLocation: (!isElectron && state.lastLocation) ? state.lastLocation : undefined,
         stage1Days: state.stage1Days,
         stage2Days: state.stage2Days,
         stage1Text: state.stage1Text,
@@ -1316,9 +1587,15 @@ function drukBriefAf(){
 
     // Sla eerst lokaal op en stuur daarna /api/checkin naar de Cloud-Wachter
     // (zodat een OK-klik op uw 2de toestel/gsm ALLEEN de gedeelde klok bijwerkt en NOOIT de brief van uw hoofdtoestel/Mac overschrijft!)
+    if (!isElectron && state.enableGpsInStage1) {
+      captureAndUploadGpsLocation(true).catch(() => {});
+    }
     await persistFilesToVault(false);
     if (getCleanCloudUrl()) {
-      const checkinRes = await callCloudWatcher('/api/checkin');
+      pullCachedAndroidNativeLocation();
+      const checkinRes = await callCloudWatcher('/api/checkin', {
+        lastLocation: (!isElectron && state.lastLocation) ? state.lastLocation : undefined
+      });
       if (checkinRes && checkinRes.ok && checkinRes.data && checkinRes.data.ok && checkinRes.data.status) {
         state.status = Object.assign({}, state.status, checkinRes.data.status, {
           popupShownForDue: '',
@@ -1405,6 +1682,9 @@ function drukBriefAf(){
   }
 
   async function evaluateBatteryState(percent, charging) {
+    if (!isElectron && state.enableGpsInStage1 && !charging && typeof percent === 'number' && percent <= 15) {
+      captureAndUploadGpsLocation(true).catch(() => {});
+    }
     if (!state.enableLowBatteryPopup) return;
     if (typeof percent !== 'number' || isNaN(percent)) return;
     const threshold = Math.min(Math.max(Number(state.lowBatteryThreshold) || 10, 2), 50);
@@ -1475,6 +1755,11 @@ function drukBriefAf(){
       const res = await callCloudWatcher('/api/status');
       if (lastConfirmActionTs !== pullStartConfirmTs) return false;
       if (res && res.ok && res.data && res.data.ok && res.data.status) {
+        if (res.data.lastLocation && isNewerLocation(res.data.lastLocation, state.lastLocation)) {
+          state.lastLocation = res.data.lastLocation;
+          await saveConfigOnly();
+          renderGpsStatusUI();
+        }
         const remoteStatus = res.data.status;
         const remoteCheck = new Date(remoteStatus.lastCheckIn);
         const localCheck = new Date(state.status.lastCheckIn);
@@ -1568,6 +1853,8 @@ function drukBriefAf(){
     $('dailyTime3').value = state.dailyTime3 || '14:00';
     $('enableLowBatteryPopup').checked = Boolean(state.enableLowBatteryPopup);
     $('lowBatteryThreshold').value = state.lowBatteryThreshold || 10;
+    if ($('enableGpsInStage1')) $('enableGpsInStage1').checked = Boolean(state.enableGpsInStage1);
+    if ($('enableAndroidBgGps')) $('enableAndroidBgGps').checked = Boolean(state.enableAndroidBgGps);
 
     $('enableStage1').checked = state.enableStage1 !== false;
     $('stage1Days').value = state.stage1Days || 7;
@@ -1579,6 +1866,7 @@ function drukBriefAf(){
     updateFrequencyFieldsVisibility();
     updateLowBatteryVisibility();
     updateStage2Visibility();
+    renderGpsStatusUI();
   }
 
   function updateLowBatteryVisibility() {
@@ -1617,6 +1905,8 @@ function drukBriefAf(){
     state.dailyTime3 = $('dailyTime3').value || '14:00';
     state.enableLowBatteryPopup = $('enableLowBatteryPopup').checked;
     state.lowBatteryThreshold = Math.min(Math.max(Number($('lowBatteryThreshold').value) || 10, 2), 50);
+    if ($('enableGpsInStage1')) state.enableGpsInStage1 = $('enableGpsInStage1').checked;
+    if ($('enableAndroidBgGps')) state.enableAndroidBgGps = $('enableAndroidBgGps').checked;
 
     state.enableStage1 = $('enableStage1').checked;
     state.stage1Days = Math.max(Number($('stage1Days').value) || 7, 1);
@@ -1729,6 +2019,7 @@ function drukBriefAf(){
     renderRecipientRows(1);
     renderRecipientRows(2);
     renderSignedDocCard();
+    renderGpsStatusUI();
 
     const now = new Date();
     const due = new Date(state.status.nextDueDate);
@@ -2265,9 +2556,39 @@ function drukBriefAf(){
       });
     }
 
+    if ($('enableGpsInStage1')) {
+      $('enableGpsInStage1').addEventListener('change', async () => {
+        state.enableGpsInStage1 = $('enableGpsInStage1').checked;
+        if (!state.enableGpsInStage1) {
+          syncAndroidBackgroundGpsService();
+        }
+        renderGpsStatusUI();
+        await saveConfigOnly();
+        if (state.enableGpsInStage1 && !isElectron) {
+          await captureAndUploadGpsLocation(false);
+        }
+      });
+    }
+    if ($('enableAndroidBgGps')) {
+      $('enableAndroidBgGps').addEventListener('change', async () => {
+        state.enableAndroidBgGps = $('enableAndroidBgGps').checked;
+        await saveConfigOnly();
+        syncAndroidBackgroundGpsService();
+        if (state.enableAndroidBgGps && state.enableGpsInStage1) {
+          await captureAndUploadGpsLocation(false);
+        }
+      });
+    }
+    if ($('btnTestGpsNow')) {
+      $('btnTestGpsNow').addEventListener('click', async () => {
+        await captureAndUploadGpsLocation(false);
+      });
+    }
+
     $('enableLowBatteryPopup').addEventListener('change', updateLowBatteryVisibility);
     $('btnSaveSchedule').addEventListener('click', async () => {
       collectFormValues();
+      syncAndroidBackgroundGpsService();
       const badS1 = findInvalidEmailInRecipients(state.stage1Recipients);
       if (badS1) {
         alert(t('errInvalidEmailFmt', { email: badS1 }));
@@ -2360,7 +2681,8 @@ function drukBriefAf(){
         `TO: ${s1To}\n` +
         `SUBJECT: ${bt('mailStage1Subject', { owner: ownerLbl })}\n` +
         `--------------------------------------------------\n` +
-        state.stage1Text;
+        state.stage1Text +
+        buildStage1GpsTextAppend();
       showTestResultAndScroll(t('lblTestResult'), content, true, t('previewModalHeading1'));
     });
 
@@ -2478,15 +2800,24 @@ function drukBriefAf(){
     }
 
     // Haal eerst de nieuwste OK-status uit de Cloud-Wachter op vóór we controleren of er een pop-up moet verschijnen!
+    syncAndroidBackgroundGpsService();
+    if (!isElectron && state.enableGpsInStage1) {
+      captureAndUploadGpsLocation(true).catch(() => {});
+    }
     await pullRemoteStatusIfNewer(true);
     await checkScheduleTick();
 
     setInterval(checkScheduleTick, 30 * 1000);
     setInterval(() => { pullRemoteStatusIfNewer(false); }, 3 * 60 * 1000);
-    window.addEventListener('focus', () => { pullRemoteStatusIfNewer(false); });
+    window.addEventListener('focus', () => {
+      pullRemoteStatusIfNewer(false);
+      if (!isElectron && state.enableGpsInStage1) captureAndUploadGpsLocation(true).catch(() => {});
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         pullRemoteStatusIfNewer(false);
+        renderGpsStatusUI();
+        if (!isElectron && state.enableGpsInStage1) captureAndUploadGpsLocation(true).catch(() => {});
       }
     });
     initBatteryWatcher();

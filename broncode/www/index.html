@@ -273,6 +273,43 @@
             <button type="button" class="btn btn-secondary" id="btnAddStage1Rec" data-i18n="btnAddStage1Rec" style="width:100%; margin-top:6px; font-size:13.5px; padding:9px 12px;">
               &#10133; Extra e-mailadres / persoon toevoegen voor Brief 1
             </button>
+
+            <!-- v2.2: OPTIONELE GPS-LOCATIE IN BRIEF 1 -->
+            <div style="margin-top:12px; background:#ffffff; border:1.5px solid #e6c57a; border-radius:11px; padding:12px 13px;">
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="enableGpsInStage1" />
+                <span>
+                  <strong data-i18n="chkGpsStage1Title" style="color:#78350f;">&#128205; Optioneel: Stuur mijn laatst bekende GPS-locatie (Google Maps-link) mee in Brief 1</strong><br />
+                  <span class="form-hint" data-i18n="chkGpsStage1Hint">Als u onderweg of ergens ten velde onwel wordt, zien de ontvangers van Brief 1 meteen op Google Maps waar uw telefoon voor het laatst signaal gaf.</span>
+                </span>
+              </label>
+
+              <div id="gpsStage1DetailsBox" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed #e6c57a;">
+                <div id="androidBgGpsRow" style="display:none; background:#fffbeb; border:1px solid #f3d285; border-radius:9px; padding:10px; margin-bottom:10px;">
+                  <label class="checkbox-row" style="margin:0;">
+                    <input type="checkbox" id="enableAndroidBgGps" />
+                    <span>
+                      <strong data-i18n="chkAndroidBgGpsTitle" style="font-size:13.5px;">&#128694; Achtergrond / Wandel-GPS op Android (werkt ook met uitgeschakeld scherm)</strong><br />
+                      <span class="form-hint" data-i18n="chkAndroidBgGpsHint">Werkt uw GPS-positie elk kwartier én vlak vóór een lege batterij automatisch bij. Toont een klein stil icoontje bovenaan uw scherm.</span>
+                    </span>
+                  </label>
+                </div>
+
+                <p id="iosGpsHintEl" class="form-hint" data-i18n="iosGpsHint" style="display:none; margin-bottom:8px; line-height:1.45;"></p>
+                <p id="macGpsHintEl" class="form-hint" data-i18n="macGpsHint" style="display:none; margin-bottom:8px; line-height:1.45;"></p>
+
+                <div id="gpsStatusLine" style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:9px;"></div>
+
+                <div class="btn-row" id="gpsActionBtnsRow">
+                  <button type="button" class="btn btn-amber" id="btnTestGpsNow" data-i18n="btnTestGpsNow" style="padding:8px 13px; font-size:13px;">
+                    &#128205; Nu mijn GPS-locatie meten &amp; bijwerken
+                  </button>
+                  <a id="btnOpenGpsMaps" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="btnOpenGpsMaps" style="display:none; padding:8px 13px; font-size:13px; text-decoration:none;">
+                    &#128506; Bekijk op Google Maps
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- BRIEF 2 (STAP 2: BEVEILIGDE BRIEF & DOSSIER) -->

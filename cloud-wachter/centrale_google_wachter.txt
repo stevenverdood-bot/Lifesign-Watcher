@@ -30,6 +30,12 @@ const MAIL_I18N = {
     okText: 'Fijn dat alles goed met u gaat! Er wordt géén e-mail naar uw begunstigde gestuurd. Uw volgende controle is op: ',
     testPrefix: '[PROEFRUN / TEST] ',
     s1Subj: 'Dringende welzijnscheck betreffende {owner}',
+    s1GpsTitle: '📍 Laatst bekende GPS-locatie van {owner}:',
+    s1GpsTime: 'Tijdstip laatste meting:',
+    s1GpsCoords: 'GPS-coördinaten:',
+    s1GpsAcc: 'Nauwkeurigheid: ±{acc} meter',
+    s1GpsBatt: 'Batterij op dat moment: {pct}%',
+    s1GpsBtn: '📍 Open locatie in Google Maps',
     s2Subj: 'Belangrijk persoonlijk dossier van {owner} (Lifesign-Watcher)',
     s2IntroLead:
       '<p>Beste <strong>{ben}</strong>,</p>' +
@@ -58,6 +64,12 @@ const MAIL_I18N = {
     okText: 'Heureux que tout aille bien ! Aucun e-mail ne sera envoyé à votre bénéficiaire. Prochain contrôle : ',
     testPrefix: '[ESSAI / TEST] ',
     s1Subj: 'Vérification urgente de bien-être concernant {owner}',
+    s1GpsTitle: '📍 Dernière position GPS connue de {owner} :',
+    s1GpsTime: 'Heure du dernier relevé :',
+    s1GpsCoords: 'Coordonnées GPS :',
+    s1GpsAcc: 'Précision : ±{acc} mètres',
+    s1GpsBatt: 'Batterie à ce moment : {pct} %',
+    s1GpsBtn: '📍 Ouvrir la position dans Google Maps',
     s2Subj: 'Dossier personnel important de {owner} (Lifesign-Watcher)',
     s2IntroLead:
       '<p>Bonjour <strong>{ben}</strong>,</p>' +
@@ -86,6 +98,12 @@ const MAIL_I18N = {
     okText: 'Schön, dass alles in Ordnung ist! Es wird keine Nachricht an Ihren Begünstigten gesendet. Nächster Termin: ',
     testPrefix: '[TESTLAUF] ',
     s1Subj: 'Dringender Wohlfühl-Check bezüglich {owner}',
+    s1GpsTitle: '📍 Letzter bekannter GPS-Standort von {owner}:',
+    s1GpsTime: 'Zeitpunkt der letzten Messung:',
+    s1GpsCoords: 'GPS-Koordinaten:',
+    s1GpsAcc: 'Genauigkeit: ±{acc} Meter',
+    s1GpsBatt: 'Akkustand zu diesem Zeitpunkt: {pct} %',
+    s1GpsBtn: '📍 Standort in Google Maps öffnen',
     s2Subj: 'Wichtiges persönliches Dossier von {owner} (Lifesign-Watcher)',
     s2IntroLead:
       '<p>Hallo <strong>{ben}</strong>,</p>' +
@@ -114,6 +132,12 @@ const MAIL_I18N = {
     okText: 'Glad everything is fine! No email will be sent to your beneficiary. Next check-in date: ',
     testPrefix: '[TEST RUN] ',
     s1Subj: 'Urgent Wellness Check regarding {owner}',
+    s1GpsTitle: '📍 Last known GPS location of {owner}:',
+    s1GpsTime: 'Time of last reading:',
+    s1GpsCoords: 'GPS coordinates:',
+    s1GpsAcc: 'Accuracy: ±{acc} meters',
+    s1GpsBatt: 'Battery level at that time: {pct}%',
+    s1GpsBtn: '📍 Open location in Google Maps',
     s2Subj: 'Important Personal Dossier from {owner} (Lifesign-Watcher)',
     s2IntroLead:
       '<p>Dear <strong>{ben}</strong>,</p>' +
@@ -142,6 +166,12 @@ const MAIL_I18N = {
     okText: '¡Nos alegra que todo vaya bien! No se enviará ningún correo a su beneficiario. Próxima fecha: ',
     testPrefix: '[PRUEBA] ',
     s1Subj: 'Comprobación urgente de bienestar sobre {owner}',
+    s1GpsTitle: '📍 Última ubicación GPS conocida de {owner}:',
+    s1GpsTime: 'Hora de la última medición:',
+    s1GpsCoords: 'Coordenadas GPS:',
+    s1GpsAcc: 'Precisión: ±{acc} metros',
+    s1GpsBatt: 'Batería en ese momento: {pct} %',
+    s1GpsBtn: '📍 Abrir ubicación en Google Maps',
     s2Subj: 'Dossier personal importante de {owner} (Lifesign-Watcher)',
     s2IntroLead:
       '<p>Hola <strong>{ben}</strong>,</p>' +
@@ -462,7 +492,7 @@ function doGet(e) {
 
   return HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;max-width:540px;margin:40px auto;padding:28px;border-radius:14px;background:#ecfdf5;border:2px solid #10856a;text-align:center;">' +
-    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v2.1) is actief!</h2>' +
+    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v2.2) is actief!</h2>' +
     '<p style="color:#1f2937;">Plak deze Web-app URL onderaan in uw Lifesign-Watcher app bij <em>Cloud-Wachter verbinding</em>.</p>' +
     '</div>'
   ).setTitle('Lifesign-Watcher Cloud-Wachter').addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -527,6 +557,8 @@ function doPost(e) {
         enableDailyTime3: Boolean(body.enableDailyTime3),
         dailyTime3: String(body.dailyTime3 || '14:00').slice(0, 8),
         enableStage1: body.enableStage1 !== false,
+        enableGpsInStage1: body.enableGpsInStage1 !== undefined ? Boolean(body.enableGpsInStage1) : Boolean(existing && existing.enableGpsInStage1),
+        lastLocation: pickNewerLocation_(sanitizeLocation_(body.lastLocation), existing && existing.lastLocation),
         stage1Days: Number(body.stage1Days) || 7,
         stage2Days: Number(body.stage2Days) || 14,
         stage1Text: String(body.stage1Text || ''),
@@ -555,11 +587,31 @@ function doPost(e) {
       return jsonOut_({ ok: true, status: record.status });
     }
 
+    if (action === 'location') {
+      if (!found) return jsonOut_({ ok: false, error: 'Vault not found' });
+      const existing = found.vault;
+      const incomingLoc = sanitizeLocation_(body.lastLocation);
+      if (incomingLoc) {
+        existing.lastLocation = pickNewerLocation_(incomingLoc, existing.lastLocation);
+      }
+      if (body.enableGpsInStage1 !== undefined) {
+        existing.enableGpsInStage1 = Boolean(body.enableGpsInStage1);
+      }
+      const nowIso = new Date().toISOString();
+      sheet.getRange(found.rowIndex, 2).setValue(JSON.stringify(existing));
+      sheet.getRange(found.rowIndex, 3).setValue(nowIso);
+      return jsonOut_({ ok: true, lastLocation: existing.lastLocation || null });
+    }
+
     if (action === 'checkin') {
       if (!found) return jsonOut_({ ok: false, error: 'Vault not found' });
       const existing = found.vault;
       const now = new Date();
       const nextDue = computeNextMonthDue_(now, existing.checkInDay, existing.checkInTime, existing);
+      const incomingLoc = sanitizeLocation_(body.lastLocation);
+      if (incomingLoc) {
+        existing.lastLocation = pickNewerLocation_(incomingLoc, existing.lastLocation);
+      }
       existing.status = {
         lastCheckIn: now.toISOString(),
         lastCheckInSource: String(body.device || 'Lifesign-Watcher App'),
@@ -570,12 +622,12 @@ function doPost(e) {
       };
       sheet.getRange(found.rowIndex, 2).setValue(JSON.stringify(existing));
       sheet.getRange(found.rowIndex, 3).setValue(now.toISOString());
-      return jsonOut_({ ok: true, status: existing.status });
+      return jsonOut_({ ok: true, status: existing.status, lastLocation: existing.lastLocation || null });
     }
 
     if (action === 'status') {
       if (!found) return jsonOut_({ ok: false, error: 'Vault not found' });
-      return jsonOut_({ ok: true, status: found.vault.status });
+      return jsonOut_({ ok: true, status: found.vault.status, lastLocation: found.vault.lastLocation || null });
     }
 
     if (action === 'test') {
@@ -687,6 +739,42 @@ function stuurEigenaarHerinnering_(vault, daysOverdue, baseUrl) {
   });
 }
 
+function sanitizeLocation_(loc) {
+  if (!loc || typeof loc !== 'object') return null;
+  const lat = Number(loc.lat);
+  const lng = Number(loc.lng);
+  if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  const out = {
+    lat: Math.round(lat * 1000000) / 1000000,
+    lng: Math.round(lng * 1000000) / 1000000,
+    accuracy: Math.max(1, Math.round(Number(loc.accuracy) || 20)),
+    capturedAt: String(loc.capturedAt || new Date().toISOString()).slice(0, 40),
+    device: String(loc.device || '').slice(0, 40)
+  };
+  if (loc.batteryPct !== undefined && !isNaN(Number(loc.batteryPct))) {
+    out.batteryPct = Math.min(Math.max(Math.round(Number(loc.batteryPct)), 1), 100);
+  }
+  return out;
+}
+
+function pickNewerLocation_(cand, existing) {
+  const c = sanitizeLocation_(cand);
+  const e = sanitizeLocation_(existing);
+  if (!c) return e;
+  if (!e) return c;
+  const tc = Date.parse(c.capturedAt || '') || 0;
+  const te = Date.parse(e.capturedAt || '') || 0;
+  return tc >= te ? c : e;
+}
+
+function escapeHtml_(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function verstuurStap1_(vault, isTest, sendToSelf) {
   const bLang = MAIL_I18N[vault.beneficiaryLang] ? vault.beneficiaryLang : (MAIL_I18N[vault.ownerLang] ? vault.ownerLang : 'nl');
   const L = MAIL_I18N[bLang];
@@ -694,15 +782,59 @@ function verstuurStap1_(vault, isTest, sendToSelf) {
   const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : s1Emails;
   if (!doelEmail) throw new Error('Geen e-mailadres ingevuld voor Brief 1 (Welzijnscheck).');
 
+  const ownerLbl = vault.ownerName || 'Lifesign-Watcher';
   const prefix = isTest ? L.testPrefix : '';
-  const onderwerp = prefix + fmt_(L.s1Subj, { owner: vault.ownerName || 'Lifesign-Watcher' });
+  const onderwerp = prefix + fmt_(L.s1Subj, { owner: ownerLbl });
 
-  MailApp.sendEmail({
+  let plainBody = String(vault.stage1Text || '');
+  let htmlBody = '';
+
+  const loc = sanitizeLocation_(vault.lastLocation);
+  if (vault.enableGpsInStage1 && loc) {
+    const mapsUrl = 'https://www.google.com/maps?q=' + loc.lat + ',' + loc.lng;
+    let formattedTime = loc.capturedAt;
+    try {
+      const dt = new Date(loc.capturedAt);
+      if (!isNaN(dt.getTime())) {
+        formattedTime = Utilities.formatDate(dt, Session.getScriptTimeZone() || 'Europe/Brussels', 'dd-MM-yyyy HH:mm');
+      }
+    } catch (_) {}
+
+    const accTxt = fmt_(L.s1GpsAcc, { acc: String(loc.accuracy) });
+    const battTxt = loc.batteryPct ? fmt_(L.s1GpsBatt, { pct: String(loc.batteryPct) }) : '';
+    const titleTxt = fmt_(L.s1GpsTitle, { owner: ownerLbl });
+
+    plainBody +=
+      '\n\n--------------------------------------------------\n' +
+      titleTxt + '\n' +
+      '- ' + L.s1GpsTime + ' ' + formattedTime + '\n' +
+      '- ' + L.s1GpsCoords + ' ' + loc.lat.toFixed(5) + ', ' + loc.lng.toFixed(5) + ' (' + accTxt + ')\n' +
+      (battTxt ? ('- ' + battTxt + '\n') : '') +
+      '- Google Maps: ' + mapsUrl + '\n' +
+      '--------------------------------------------------';
+
+    htmlBody =
+      '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:620px;line-height:1.65;color:#1a2421;padding:8px;">' +
+      '<div style="white-space:pre-wrap;font-size:15.5px;">' + escapeHtml_(vault.stage1Text || '') + '</div>' +
+      '<div style="margin-top:22px;background:#fffbeb;border:2px solid #d97706;border-radius:14px;padding:18px 20px;">' +
+      '<h3 style="margin:0 0 10px 0;color:#92400e;font-size:16.5px;">' + escapeHtml_(titleTxt) + '</h3>' +
+      '<p style="margin:4px 0;font-size:14.5px;color:#1f2937;"><strong>' + escapeHtml_(L.s1GpsTime) + '</strong> ' + escapeHtml_(formattedTime) + '</p>' +
+      '<p style="margin:4px 0;font-size:14.5px;color:#1f2937;"><strong>' + escapeHtml_(L.s1GpsCoords) + '</strong> ' + loc.lat.toFixed(5) + ', ' + loc.lng.toFixed(5) + ' (' + escapeHtml_(accTxt) + ')</p>' +
+      (battTxt ? ('<p style="margin:4px 0;font-size:14.5px;color:#1f2937;">' + escapeHtml_(battTxt) + '</p>') : '') +
+      '<p style="margin:16px 0 4px 0;"><a href="' + mapsUrl + '" target="_blank" style="background:#10856a;color:#ffffff;padding:14px 22px;border-radius:11px;text-decoration:none;font-weight:bold;font-size:15.5px;display:inline-block;">' + escapeHtml_(L.s1GpsBtn) + '</a></p>' +
+      '</div></div>';
+  }
+
+  const mailOpts = {
     to: doelEmail,
     name: AFZENDER_NAAM,
     subject: onderwerp,
-    body: vault.stage1Text || ''
-  });
+    body: plainBody
+  };
+  if (htmlBody) {
+    mailOpts.htmlBody = htmlBody;
+  }
+  MailApp.sendEmail(mailOpts);
   return doelEmail;
 }
 

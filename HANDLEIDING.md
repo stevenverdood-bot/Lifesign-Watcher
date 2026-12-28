@@ -21,6 +21,7 @@ Deze applicatie is speciaal ontworpen voor mensen die alleen zijn en hun belangr
 ### 2. Vul uw begunstigde(n) & controle-interval in (*Tabblad 3: Begunstigde(n) & Datum*)
 1. Kies wie verwittigd moet worden per e-mail (`v2.1`):
    * **📩 Brief 1 (Welzijnscheck — zonder geheime codes):** Vul één of meerdere personen / e-mailadressen in (bv. een buur of kennis dichtbij die even kan bellen of aanbellen).
+     * **📍 Optioneel (`v2.2` — Android & iPhone/Web-App):** Vink **"Stuur mijn laatst bekende GPS-locatie (Google Maps-link) mee in Brief 1"** aan (inclusief optionele *Achtergrond / Wandel-GPS* op Android) zodat men u snel kan terugvinden als u onderweg of ten velde onwel wordt.
    * **🔐 Brief 2 (Beveiligde Brief & Dossier):** Vul één of meerdere begunstigden / e-mailadressen in voor uw versleutelde nalatenschapsdossier (dit mogen dezelfde óf heel andere personen zijn dan bij Brief 1, bv. familielid + notaris).
 2. Vul uw eigen naam en e-mailadres in, en kies **hoe vaak** u de controle-vraag wilt krijgen:
    * **Meerdere keren per dag** (2 of 3 vaste tijdstippen per dag, bv. `09:00` en `20:00`)
