@@ -207,7 +207,7 @@ function ruimDubbeleKluizenOp() {
     try { vault = JSON.parse(rawJson); } catch (_) { continue; }
     const ownerEmail = String(vault.ownerEmail || '').trim().toLowerCase();
     if (!ownerEmail) continue;
-    const benEmail = String(vault.beneficiaryEmail || '').trim().toLowerCase();
+    const benEmail = getVaultRecipientsKey_(vault);
     const pairKey = ownerEmail + '|' + benEmail;
     const ts = getVaultActivityTimestamp_(vault, data[r][2]);
     parsedRows.push({ sheetRow: r + 2, ownerEmail: ownerEmail, pairKey: pairKey, hasBen: Boolean(benEmail), ts: ts });
@@ -291,7 +291,7 @@ function dagelijkseControleAlleGebruikers() {
       try { vault = JSON.parse(rawJson); } catch (_) { continue; }
 
       const ownerEmail = String(vault.ownerEmail || '').trim().toLowerCase();
-      const benEmail = String(vault.beneficiaryEmail || '').trim().toLowerCase();
+      const benEmail = getVaultRecipientsKey_(vault);
       const ts = getVaultActivityTimestamp_(vault, row[2]);
       const pairKey = (ownerEmail && benEmail) ? (ownerEmail + '|' + benEmail) : '';
 
@@ -462,7 +462,7 @@ function doGet(e) {
 
   return HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;max-width:540px;margin:40px auto;padding:28px;border-radius:14px;background:#ecfdf5;border:2px solid #10856a;text-align:center;">' +
-    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v1.8) is actief!</h2>' +
+    '<h2 style="color:#065f46;margin-top:0;">&#10004; Lifesign-Watcher Centrale Cloud-Wachter (v2.1) is actief!</h2>' +
     '<p style="color:#1f2937;">Plak deze Web-app URL onderaan in uw Lifesign-Watcher app bij <em>Cloud-Wachter verbinding</em>.</p>' +
     '</div>'
   ).setTitle('Lifesign-Watcher Cloud-Wachter').addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -510,9 +510,13 @@ function doPost(e) {
         ownerName: String(body.ownerName || '').slice(0, 120),
         ownerEmail: String(body.ownerEmail || '').slice(0, 160),
         ownerLang: String(body.ownerLang || 'nl').slice(0, 5),
-        beneficiaryName: String(body.beneficiaryName || '').slice(0, 120),
-        beneficiaryEmail: String(body.beneficiaryEmail || '').slice(0, 160),
-        beneficiaryCc: String(body.beneficiaryCc || '').slice(0, 160),
+        stage1BeneficiaryName: String(body.stage1BeneficiaryName || body.beneficiaryName || '').slice(0, 500),
+        stage1BeneficiaryEmails: sanitizeEmailList_(body.stage1BeneficiaryEmails !== undefined ? body.stage1BeneficiaryEmails : body.beneficiaryEmail, body.beneficiaryCc),
+        stage2BeneficiaryName: String(body.stage2BeneficiaryName || body.beneficiaryName || '').slice(0, 500),
+        stage2BeneficiaryEmails: sanitizeEmailList_(body.stage2BeneficiaryEmails !== undefined ? body.stage2BeneficiaryEmails : body.beneficiaryEmail, body.beneficiaryCc),
+        beneficiaryName: String(body.stage2BeneficiaryName || body.beneficiaryName || '').slice(0, 500),
+        beneficiaryEmail: sanitizeEmailList_(body.stage2BeneficiaryEmails !== undefined ? body.stage2BeneficiaryEmails : body.beneficiaryEmail, body.beneficiaryCc),
+        beneficiaryCc: '',
         beneficiaryLang: String(body.beneficiaryLang || 'nl').slice(0, 5),
         checkInFrequency: String(body.checkInFrequency || 'monthly').slice(0, 20),
         checkInWeekday: Number(body.checkInWeekday !== undefined ? body.checkInWeekday : 1),
@@ -609,14 +613,56 @@ function doPost(e) {
   }
 }
 
+function sanitizeEmailList_(primaryStr, extraCcStr) {
+  const combined = String(primaryStr || '') + ',' + String(extraCcStr || '');
+  const parts = combined.split(/[,;\s]+/);
+  const seen = {};
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const tok = String(parts[i] || '').trim();
+    if (!tok) continue;
+    if (/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(tok)) {
+      const low = tok.toLowerCase();
+      if (!seen[low]) {
+        seen[low] = true;
+        out.push(tok);
+      }
+    }
+  }
+  return out.join(', ').slice(0, 2000);
+}
+
+function getStage1Emails_(vault) {
+  const v = vault || {};
+  if (v.stage1BeneficiaryEmails !== undefined && String(v.stage1BeneficiaryEmails).trim() !== '') {
+    return sanitizeEmailList_(v.stage1BeneficiaryEmails, '');
+  }
+  return sanitizeEmailList_(v.beneficiaryEmail, v.beneficiaryCc);
+}
+
+function getStage2Emails_(vault) {
+  const v = vault || {};
+  if (v.stage2BeneficiaryEmails !== undefined && String(v.stage2BeneficiaryEmails).trim() !== '') {
+    return sanitizeEmailList_(v.stage2BeneficiaryEmails, '');
+  }
+  return sanitizeEmailList_(v.beneficiaryEmail, v.beneficiaryCc);
+}
+
+function getVaultRecipientsKey_(vault) {
+  return (getStage1Emails_(vault) + ';' + getStage2Emails_(vault)).toLowerCase().replace(/^;+$/, '');
+}
+
 // E-mail hulpfuncties
 function stuurEigenaarHerinnering_(vault, daysOverdue, baseUrl) {
   if (!vault.ownerEmail) return;
   const L = MAIL_I18N[vault.ownerLang] || MAIL_I18N.nl;
   const remaining = Math.max(0, (Number(vault.stage1Days) || 7) - daysOverdue);
+  const firstContact = vault.enableStage1 !== false
+    ? (vault.stage1BeneficiaryName || getStage1Emails_(vault) || vault.beneficiaryName || vault.beneficiaryEmail || '')
+    : (vault.stage2BeneficiaryName || getStage2Emails_(vault) || vault.beneficiaryName || vault.beneficiaryEmail || '');
   const vars = {
     owner: vault.ownerName || '',
-    ben: vault.beneficiaryName || vault.beneficiaryEmail || '',
+    ben: firstContact,
     days: String(remaining)
   };
   const confirmUrl = baseUrl
@@ -644,15 +690,15 @@ function stuurEigenaarHerinnering_(vault, daysOverdue, baseUrl) {
 function verstuurStap1_(vault, isTest, sendToSelf) {
   const bLang = MAIL_I18N[vault.beneficiaryLang] ? vault.beneficiaryLang : (MAIL_I18N[vault.ownerLang] ? vault.ownerLang : 'nl');
   const L = MAIL_I18N[bLang];
-  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : vault.beneficiaryEmail;
-  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld.');
+  const s1Emails = getStage1Emails_(vault);
+  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : s1Emails;
+  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld voor Brief 1 (Welzijnscheck).');
 
   const prefix = isTest ? L.testPrefix : '';
   const onderwerp = prefix + fmt_(L.s1Subj, { owner: vault.ownerName || 'Lifesign-Watcher' });
 
   MailApp.sendEmail({
     to: doelEmail,
-    cc: (!isTest && vault.beneficiaryCc) ? vault.beneficiaryCc : '',
     name: AFZENDER_NAAM,
     subject: onderwerp,
     body: vault.stage1Text || ''
@@ -663,8 +709,9 @@ function verstuurStap1_(vault, isTest, sendToSelf) {
 function verstuurStap2_(vault, encryptedHtml, isTest, sendToSelf, baseUrlOpt) {
   const bLang = MAIL_I18N[vault.beneficiaryLang] ? vault.beneficiaryLang : (MAIL_I18N[vault.ownerLang] ? vault.ownerLang : 'nl');
   const L = MAIL_I18N[bLang];
-  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : vault.beneficiaryEmail;
-  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld.');
+  const s2Emails = getStage2Emails_(vault);
+  const doelEmail = (isTest && sendToSelf) ? vault.ownerEmail : s2Emails;
+  if (!doelEmail) throw new Error('Geen e-mailadres ingevuld voor Brief 2 (Beveiligd Dossier).');
   if (!encryptedHtml) throw new Error('Versleuteld dossier nog niet gevonden. Klik eerst op Mijn Brief Opslaan.');
 
   let baseUrl = String(baseUrlOpt || vault.webAppUrl || '').trim();
@@ -676,9 +723,10 @@ function verstuurStap2_(vault, encryptedHtml, isTest, sendToSelf, baseUrlOpt) {
     : '';
 
   const prefix = isTest ? L.testPrefix : '';
+  const s2Names = vault.stage2BeneficiaryName || vault.beneficiaryName || '';
   const vars = {
     owner: vault.ownerName || 'Lifesign-Watcher',
-    ben: vault.beneficiaryName || '',
+    ben: s2Names,
     openUrl: openUrl || '-'
   };
   const bijlage = Utilities.newBlob(encryptedHtml, 'text/html', 'LifeSign_Dossier.html');
@@ -713,7 +761,6 @@ function verstuurStap2_(vault, encryptedHtml, isTest, sendToSelf, baseUrlOpt) {
 
   MailApp.sendEmail({
     to: doelEmail,
-    cc: (!isTest && vault.beneficiaryCc) ? vault.beneficiaryCc : '',
     name: AFZENDER_NAAM,
     subject: prefix + fmt_(L.s2Subj, vars),
     body: fmt_(L.s2IntroTxt, vars),

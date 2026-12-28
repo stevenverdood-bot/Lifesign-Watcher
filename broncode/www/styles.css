@@ -895,6 +895,22 @@ textarea.short-editor {
   }
 }
 
+.recipient-row {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 9px;
+  background: #FFFFFF;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.recipient-row .rec-email-col {
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
   .app-header {
     padding: 16px;
@@ -904,5 +920,12 @@ textarea.short-editor {
   }
   .checkin-big-btn {
     width: 100%;
+  }
+  .recipient-row {
+    grid-template-columns: 1fr auto;
+  }
+  .recipient-row .rec-email-col {
+    grid-column: 1 / -1;
+    order: 3;
   }
 }

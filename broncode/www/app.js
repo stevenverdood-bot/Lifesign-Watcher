@@ -14,8 +14,8 @@
     });
   }
 
-  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v2.0'):
-  const APP_VERSION = 'v2.0';
+  // Centraal versienummer (pas hier aan bij nieuwe updates, bv. 'v2.1'):
+  const APP_VERSION = 'v2.1';
   const COPYRIGHT_YEAR = '2026';
 
   const uaString = String(navigator.userAgent || '');
@@ -282,6 +282,8 @@
     beneficiaryName: '',
     beneficiaryEmail: '',
     beneficiaryCc: '',
+    stage1Recipients: null,
+    stage2Recipients: null,
     checkInFrequency: 'monthly',
     checkInWeekday: 1,
     checkInDay: 1,
@@ -803,6 +805,193 @@ function drukBriefAf(){
         try { navigator.storage.persist().catch(() => {}); } catch (_) {}
       }
     }
+    ensureRecipientsMigrated();
+  }
+
+  function splitEmailTokens(rawStr) {
+    return String(rawStr || '')
+      .split(/[,;\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function isValidSingleEmail(token) {
+    return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(String(token || '').trim());
+  }
+
+  function ensureRecipientsMigrated() {
+    const buildLegacyRows = () => {
+      const rows = [];
+      const legName = String(state.beneficiaryName || '').trim();
+      const legEmail = String(state.beneficiaryEmail || '').trim();
+      const legCc = String(state.beneficiaryCc || '').trim();
+      if (legName || legEmail) {
+        rows.push({ name: legName, email: legEmail });
+      }
+      if (legCc) {
+        rows.push({ name: '', email: legCc });
+      }
+      if (rows.length === 0) {
+        rows.push({ name: '', email: '' });
+      }
+      return rows;
+    };
+
+    const sanitizeRows = (arr) => {
+      if (!Array.isArray(arr) || arr.length === 0) return null;
+      const cleaned = arr.map((r) => ({
+        name: String((r && r.name) || '').trim(),
+        email: String((r && r.email) || '').trim()
+      }));
+      return cleaned.length > 0 ? cleaned : null;
+    };
+
+    state.stage1Recipients = sanitizeRows(state.stage1Recipients) || buildLegacyRows();
+    state.stage2Recipients = sanitizeRows(state.stage2Recipients) || buildLegacyRows().map((r) => ({ name: r.name, email: r.email }));
+    syncLegacyBeneficiaryFields();
+  }
+
+  function getCleanEmailsForRecipients(list) {
+    const seen = new Set();
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach((row) => {
+      splitEmailTokens(row && row.email).forEach((tok) => {
+        if (isValidSingleEmail(tok)) {
+          const low = tok.toLowerCase();
+          if (!seen.has(low)) {
+            seen.add(low);
+            out.push(tok);
+          }
+        }
+      });
+    });
+    return out;
+  }
+
+  function findInvalidEmailInRecipients(list) {
+    const rows = Array.isArray(list) ? list : [];
+    for (let i = 0; i < rows.length; i++) {
+      const tokens = splitEmailTokens(rows[i] && rows[i].email);
+      for (let j = 0; j < tokens.length; j++) {
+        if (!isValidSingleEmail(tokens[j])) {
+          return tokens[j];
+        }
+      }
+    }
+    return null;
+  }
+
+  function getNamesForRecipients(list) {
+    const names = [];
+    const seen = new Set();
+    (Array.isArray(list) ? list : []).forEach((row) => {
+      const nm = String((row && row.name) || '').trim();
+      if (nm && !seen.has(nm.toLowerCase())) {
+        seen.add(nm.toLowerCase());
+        names.push(nm);
+      }
+    });
+    if (names.length > 0) return names.join(', ');
+    return getCleanEmailsForRecipients(list).join(', ');
+  }
+
+  function syncLegacyBeneficiaryFields() {
+    const s1Emails = getCleanEmailsForRecipients(state.stage1Recipients);
+    const s2Emails = getCleanEmailsForRecipients(state.stage2Recipients);
+    const s1Names = getNamesForRecipients(state.stage1Recipients);
+    const s2Names = getNamesForRecipients(state.stage2Recipients);
+    state.beneficiaryName = s2Names || s1Names || '';
+    state.beneficiaryEmail = s2Emails.join(', ') || s1Emails.join(', ') || '';
+    state.beneficiaryCc = '';
+  }
+
+  function formatRecipientsForDashboard(list) {
+    const lines = [];
+    (Array.isArray(list) ? list : []).forEach((row) => {
+      const nm = String((row && row.name) || '').trim();
+      const emails = splitEmailTokens(row && row.email).filter(isValidSingleEmail);
+      if (emails.length > 0) {
+        if (nm) {
+          lines.push(`<strong>${escapeHtml(nm)}</strong> (${escapeHtml(emails.join(', '))})`);
+        } else {
+          lines.push(escapeHtml(emails.join(', ')));
+        }
+      }
+    });
+    return lines.join('<br>');
+  }
+
+  function renderRecipientRows(stageNum) {
+    const container = $(stageNum === 1 ? 'stage1RecipientsList' : 'stage2RecipientsList');
+    if (!container) return;
+    ensureRecipientsMigrated();
+    const list = stageNum === 1 ? state.stage1Recipients : state.stage2Recipients;
+    container.innerHTML = '';
+
+    list.forEach((row, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'recipient-row';
+
+      const nameCol = document.createElement('div');
+      const nameLbl = document.createElement('label');
+      nameLbl.style.cssText = 'display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;';
+      nameLbl.textContent = `${t('lblRecNameShort')} #${idx + 1}`;
+      const nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.value = row.name || '';
+      nameInp.placeholder = t('phBenName');
+      nameInp.style.cssText = 'padding:9px 11px; font-size:14px;';
+      nameInp.addEventListener('input', () => {
+        row.name = nameInp.value;
+      });
+      nameCol.appendChild(nameLbl);
+      nameCol.appendChild(nameInp);
+
+      const emailCol = document.createElement('div');
+      emailCol.className = 'rec-email-col';
+      const emailLbl = document.createElement('label');
+      emailLbl.style.cssText = 'display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;';
+      emailLbl.textContent = `${t('lblRecEmailShort')} #${idx + 1}`;
+      const emailInp = document.createElement('input');
+      emailInp.type = 'text';
+      emailInp.setAttribute('inputmode', 'email');
+      emailInp.setAttribute('autocapitalize', 'off');
+      emailInp.setAttribute('spellcheck', 'false');
+      emailInp.value = row.email || '';
+      emailInp.placeholder = t('phBenEmail');
+      emailInp.style.cssText = 'padding:9px 11px; font-size:14px;';
+      emailInp.addEventListener('input', () => {
+        row.email = emailInp.value;
+      });
+      emailCol.appendChild(emailLbl);
+      emailCol.appendChild(emailInp);
+
+      const btnCol = document.createElement('div');
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-secondary';
+      delBtn.title = t('btnRemoveRecTitle');
+      delBtn.textContent = '✕';
+      delBtn.style.cssText = 'padding:8px 11px; font-size:13.5px; color:var(--danger); border-color:#e8b4b0; min-width:38px;';
+      if (list.length <= 1) {
+        delBtn.style.visibility = (row.name || row.email) ? 'visible' : 'hidden';
+      }
+      delBtn.addEventListener('click', () => {
+        if (list.length > 1) {
+          list.splice(idx, 1);
+        } else {
+          list[0] = { name: '', email: '' };
+        }
+        syncLegacyBeneficiaryFields();
+        renderRecipientRows(stageNum);
+      });
+      btnCol.appendChild(delBtn);
+
+      wrap.appendChild(nameCol);
+      wrap.appendChild(emailCol);
+      wrap.appendChild(btnCol);
+      container.appendChild(wrap);
+    });
   }
 
   async function saveConfigOnly() {
@@ -937,13 +1126,23 @@ function drukBriefAf(){
 
     // ZERO-KNOWLEDGE CLOUD SYNC: stuurt ALLEEN het met AES-256 versleutelde bestand (NOOIT de ontsleutelcode of leesbare brief!)
     if (syncCloud && getCleanCloudUrl()) {
+      ensureRecipientsMigrated();
+      syncLegacyBeneficiaryFields();
+      const s1EmailsStr = getCleanEmailsForRecipients(state.stage1Recipients).join(', ');
+      const s2EmailsStr = getCleanEmailsForRecipients(state.stage2Recipients).join(', ');
+      const s1NamesStr = getNamesForRecipients(state.stage1Recipients);
+      const s2NamesStr = getNamesForRecipients(state.stage2Recipients);
       const syncRes = await callCloudWatcher('/api/sync', {
         ownerName: state.ownerName,
         ownerEmail: state.ownerEmail,
         ownerLang: getAppLang(),
-        beneficiaryName: state.beneficiaryName,
-        beneficiaryEmail: state.beneficiaryEmail,
-        beneficiaryCc: state.beneficiaryCc,
+        stage1BeneficiaryName: s1NamesStr,
+        stage1BeneficiaryEmails: s1EmailsStr,
+        stage2BeneficiaryName: s2NamesStr,
+        stage2BeneficiaryEmails: s2EmailsStr,
+        beneficiaryName: s2NamesStr || s1NamesStr,
+        beneficiaryEmail: s2EmailsStr || s1EmailsStr,
+        beneficiaryCc: '',
         beneficiaryLang: getEffectiveBenLang(),
         checkInFrequency: state.checkInFrequency || 'monthly',
         checkInWeekday: state.checkInWeekday,
@@ -1046,9 +1245,21 @@ function drukBriefAf(){
 
   async function sendCloudTestEmail(stageNum, sendToSelf) {
     collectFormValues();
-    const targetEmail = sendToSelf ? state.ownerEmail : state.beneficiaryEmail;
+    const targetList = stageNum === 1 ? state.stage1Recipients : state.stage2Recipients;
+    const badEmail = findInvalidEmailInRecipients(targetList);
+    if (!sendToSelf && badEmail) {
+      return { ok: false, message: t('errInvalidEmailFmt', { email: badEmail }) };
+    }
+    const stageEmails = getCleanEmailsForRecipients(targetList).join(', ');
+    const targetEmail = sendToSelf ? state.ownerEmail : stageEmails;
     if (!targetEmail) {
-      return { ok: false, message: sendToSelf ? t('errFillOwnEmail') : t('errFillBenEmail') };
+      return {
+        ok: false,
+        message: sendToSelf ? t('errFillOwnEmail') : (stageNum === 1 ? t('errFillBenStage1') : t('errFillBenStage2'))
+      };
+    }
+    if (sendToSelf && !isValidSingleEmail(state.ownerEmail)) {
+      return { ok: false, message: t('errInvalidEmailFmt', { email: state.ownerEmail }) };
     }
     if (!getCleanCloudUrl()) {
       return { ok: false, message: t('errNeedCloudUrl') };
@@ -1341,9 +1552,9 @@ function drukBriefAf(){
     $('stage2Editor').value = state.stage2Text || '';
     $('unlockCodeInput').value = state.unlockCode || '';
 
-    $('beneficiaryName').value = state.beneficiaryName || '';
-    $('beneficiaryEmail').value = state.beneficiaryEmail || '';
-    $('beneficiaryCc').value = state.beneficiaryCc || '';
+    ensureRecipientsMigrated();
+    renderRecipientRows(1);
+    renderRecipientRows(2);
 
     $('ownerName').value = state.ownerName || '';
     $('ownerEmail').value = state.ownerEmail || '';
@@ -1382,9 +1593,16 @@ function drukBriefAf(){
     state.stage2Text = $('stage2Editor').value;
     state.unlockCode = $('unlockCodeInput').value.trim() || state.unlockCode;
 
-    state.beneficiaryName = $('beneficiaryName').value.trim();
-    state.beneficiaryEmail = $('beneficiaryEmail').value.trim();
-    state.beneficiaryCc = $('beneficiaryCc').value.trim();
+    ensureRecipientsMigrated();
+    state.stage1Recipients = state.stage1Recipients.map((r) => ({
+      name: String((r && r.name) || '').trim(),
+      email: String((r && r.email) || '').trim()
+    }));
+    state.stage2Recipients = state.stage2Recipients.map((r) => ({
+      name: String((r && r.name) || '').trim(),
+      email: String((r && r.email) || '').trim()
+    }));
+    syncLegacyBeneficiaryFields();
 
     state.ownerName = $('ownerName').value.trim();
     state.ownerEmail = $('ownerEmail').value.trim();
@@ -1416,7 +1634,10 @@ function drukBriefAf(){
   }
 
   function updateStage2Visibility() {
-    $('stage2DaysGroup').style.display = $('enableStage1').checked ? 'block' : 'none';
+    const s1On = $('enableStage1').checked;
+    $('stage2DaysGroup').style.display = s1On ? 'block' : 'none';
+    if ($('stage1DisabledNote')) $('stage1DisabledNote').style.display = s1On ? 'none' : 'block';
+    if ($('stage1RecipientsBox')) $('stage1RecipientsBox').style.opacity = s1On ? '1' : '0.72';
   }
 
   function renderSignedDocCard() {
@@ -1505,6 +1726,8 @@ function drukBriefAf(){
 
   function renderUI() {
     applyStaticTranslations();
+    renderRecipientRows(1);
+    renderRecipientRows(2);
     renderSignedDocCard();
 
     const now = new Date();
@@ -1570,11 +1793,17 @@ function drukBriefAf(){
     }
 
     const benLangDict = I18N[getEffectiveBenLang()] || I18N.nl;
-    if (state.beneficiaryEmail) {
+    const s1Emails = getCleanEmailsForRecipients(state.stage1Recipients);
+    const s2Emails = getCleanEmailsForRecipients(state.stage2Recipients);
+    if (s1Emails.length > 0 || s2Emails.length > 0) {
+      const s1Part = !state.enableStage1
+        ? `<em>${escapeHtml(t('dashBenSkipped'))}</em>`
+        : (s1Emails.length > 0 ? formatRecipientsForDashboard(state.stage1Recipients) : `<em>-</em>`);
+      const s2Part = s2Emails.length > 0 ? formatRecipientsForDashboard(state.stage2Recipients) : `<em>-</em>`;
       $('dashBeneficiarySummary').innerHTML =
-        `<strong>${escapeHtml(state.beneficiaryName || '-')}</strong><br>` +
-        `${escapeHtml(t('dashBenEmailLbl'))}: ${escapeHtml(state.beneficiaryEmail)}<br>` +
-        `${escapeHtml(t('dashBenLangLbl'))}: ${escapeHtml(benLangDict.langName)}`;
+        `<div style="margin-bottom:8px;"><span style="font-weight:700; color:#92400e;">${escapeHtml(t('dashBenS1Lbl'))}:</span><br>${s1Part}</div>` +
+        `<div style="margin-bottom:8px;"><span style="font-weight:700; color:var(--primary);">${escapeHtml(t('dashBenS2Lbl'))}:</span><br>${s2Part}</div>` +
+        `<div>${escapeHtml(t('dashBenLangLbl'))}: <strong>${escapeHtml(benLangDict.langName)}</strong></div>`;
     } else {
       $('dashBeneficiarySummary').innerHTML = `<em>${escapeHtml(t('dashBenEmpty'))}</em>`;
     }
@@ -1668,7 +1897,7 @@ function drukBriefAf(){
     $('btnShowUnlockCard').addEventListener('click', () => {
       collectFormValues();
       $('cardOwnerVal').textContent = state.ownerName || '-';
-      $('cardBenVal').textContent = state.beneficiaryName || state.beneficiaryEmail || '-';
+      $('cardBenVal').textContent = getNamesForRecipients(state.stage2Recipients) || '-';
       $('cardCodeVal').textContent = state.unlockCode;
       $('unlockCardModal').classList.add('open');
     });
@@ -1696,7 +1925,7 @@ function drukBriefAf(){
         const todayStr = new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
         $('willTemplateEditor').value = bt('willSampleBody', {
           owner: state.ownerName || '[Naam / Name]',
-          ben: state.beneficiaryName || state.beneficiaryEmail || '[Begunstigde / Beneficiary]',
+          ben: getNamesForRecipients(state.stage2Recipients) || '[Begunstigde / Beneficiary]',
           date: todayStr
         });
         $('willTemplateModal').classList.add('open');
@@ -2006,9 +2235,53 @@ function drukBriefAf(){
       }
     });
 
+    if ($('btnAddStage1Rec')) {
+      $('btnAddStage1Rec').addEventListener('click', () => {
+        ensureRecipientsMigrated();
+        state.stage1Recipients.push({ name: '', email: '' });
+        renderRecipientRows(1);
+      });
+    }
+    if ($('btnAddStage2Rec')) {
+      $('btnAddStage2Rec').addEventListener('click', () => {
+        ensureRecipientsMigrated();
+        state.stage2Recipients.push({ name: '', email: '' });
+        renderRecipientRows(2);
+      });
+    }
+    if ($('btnCopyS1ToS2')) {
+      $('btnCopyS1ToS2').addEventListener('click', () => {
+        ensureRecipientsMigrated();
+        state.stage2Recipients = state.stage1Recipients.map((r) => ({
+          name: String((r && r.name) || '').trim(),
+          email: String((r && r.email) || '').trim()
+        }));
+        if (state.stage2Recipients.length === 0) {
+          state.stage2Recipients = [{ name: '', email: '' }];
+        }
+        syncLegacyBeneficiaryFields();
+        renderRecipientRows(2);
+        showToast(t('toastCopiedS1ToS2'));
+      });
+    }
+
     $('enableLowBatteryPopup').addEventListener('change', updateLowBatteryVisibility);
     $('btnSaveSchedule').addEventListener('click', async () => {
       collectFormValues();
+      const badS1 = findInvalidEmailInRecipients(state.stage1Recipients);
+      if (badS1) {
+        alert(t('errInvalidEmailFmt', { email: badS1 }));
+        return;
+      }
+      const badS2 = findInvalidEmailInRecipients(state.stage2Recipients);
+      if (badS2) {
+        alert(t('errInvalidEmailFmt', { email: badS2 }));
+        return;
+      }
+      if (state.ownerEmail && !isValidSingleEmail(state.ownerEmail)) {
+        alert(t('errInvalidEmailFmt', { email: state.ownerEmail }));
+        return;
+      }
       if ($('stage2Days')) $('stage2Days').value = state.stage2Days;
       syncLettersToCurrentSchedule();
       state.status.nextDueDate = computeNextScheduleDue(new Date(), state, false).toISOString();
@@ -2082,8 +2355,9 @@ function drukBriefAf(){
       collectFormValues();
       syncLettersToCurrentSchedule();
       const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+      const s1To = getCleanEmailsForRecipients(state.stage1Recipients).join(', ') || '-';
       const content =
-        `TO: ${state.beneficiaryEmail || '-'}\n` +
+        `TO: ${s1To}\n` +
         `SUBJECT: ${bt('mailStage1Subject', { owner: ownerLbl })}\n` +
         `--------------------------------------------------\n` +
         state.stage1Text;
@@ -2100,6 +2374,7 @@ function drukBriefAf(){
         if (v && v.stage2Text) diskText = v.stage2Text;
       }
       const ownerLbl = state.ownerName || 'Lifesign-Watcher';
+      const s2To = getCleanEmailsForRecipients(state.stage2Recipients).join(', ') || '-';
       const signedLine = (state.signedAttachment && state.signedAttachment.name)
         ? `SIGNED DOCUMENT: ${state.signedAttachment.name} (${Math.max(1, Math.round((state.signedAttachment.sizeBytes || 0) / 1024))} KB, AES-256)\n`
         : '';
@@ -2107,7 +2382,7 @@ function drukBriefAf(){
         `ATTACHMENT: LifeSign_Dossier.html (AES-256 Zero-Knowledge)\n` +
         signedLine +
         `FOLDER: ${state.folderPath}\n` +
-        `TO: ${state.beneficiaryEmail || '-'}\n` +
+        `TO: ${s2To}\n` +
         `SUBJECT: ${bt('mailStage2Subject', { owner: ownerLbl })}\n` +
         `--------------------------------------------------\n` +
         diskText;

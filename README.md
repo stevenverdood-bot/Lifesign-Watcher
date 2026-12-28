@@ -1,4 +1,4 @@
-# 💚 Lifesign-Watcher (`v2.0`)
+# 💚 Lifesign-Watcher (`v2.1`)
 
 **Personal Digital Legacy & Wellness Check-In App** — available for **macOS**, **Android**, **iPhone / iPad**, and **Web** in **5 languages** (*English, Nederlands, Français, Deutsch, Español*).
 
@@ -53,6 +53,7 @@ While you are alive and well, you naturally want to keep this sensitive informat
 * **⏰ Flexible Check-In Schedules & Low-Battery Alert:** Choose check-ins **2 or 3 times per day, daily, weekly, or monthly** at your preferred times, plus an optional **low-battery check-in pop-up** (e.g. at `10%` or `5%` battery) so you can confirm before your phone powers off.
 * **☁️ Works 24/7 — Even If Your Phone Battery Dies or Your Mac Is Off:** Paired with a free (`€ 0/month`) 24/7 Cloud Watcher that monitors your countdown clock independently and delivers the emails even when all your devices are offline.
 * **🔄 Multi-Device Sync:** Link your Mac at home and your Android phone or iPhone on the go using a single Sync Code. Confirming **"Everything is OK"** on your phone while at work automatically updates your Mac at home as well.
+* **👥 Separate & Multiple Beneficiaries for Letter 1 & Letter 2 (`v2.1`):** Choose different trusted contacts for **Letter 1 (Wellness Check)** — e.g. neighbours or nearby friends — and **Letter 2 (Encrypted Legacy Dossier)** — e.g. family heirs and/or your notary — with support for adding **multiple email addresses** to each letter.
 * **✍️ Load Your Own Signed Letter / Scan & Personal Will Sample (`v2.0`):**
   * View, customize, and print a clear sample of a **Personal Handwritten Will & Signed Letter** (including plain-language legal notes on holographic wills).
   * Attach a **photo, scan, or PDF with your real handwritten signature** (or import a `.txt` letter) — automatically encrypted with AES-256 inside your dossier.

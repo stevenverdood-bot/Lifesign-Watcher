@@ -18,8 +18,10 @@ Deze applicatie is speciaal ontworpen voor mensen die alleen zijn en hun belangr
 4. Klik op **"🖨 Ontsleutelkaartje Tonen / Afdrukken"** om uw persoonlijke ontsleutelcode af te drukken of over te schrijven op een kaartje (voor thuis of in een gesloten envelop voor uw begunstigde).
 5. Klik op **"💾 Mijn Brief Veilig Opslaan"**.
 
-### 2. Vul het e-mailadres van uw begunstigde & controle-interval in (*Tabblad 3: Begunstigde & Datum*)
-1. Vul de naam en het **e-mailadres** van uw vertrouwenspersoon (begunstigde) in.
+### 2. Vul uw begunstigde(n) & controle-interval in (*Tabblad 3: Begunstigde(n) & Datum*)
+1. Kies wie verwittigd moet worden per e-mail (`v2.1`):
+   * **📩 Brief 1 (Welzijnscheck — zonder geheime codes):** Vul één of meerdere personen / e-mailadressen in (bv. een buur of kennis dichtbij die even kan bellen of aanbellen).
+   * **🔐 Brief 2 (Beveiligde Brief & Dossier):** Vul één of meerdere begunstigden / e-mailadressen in voor uw versleutelde nalatenschapsdossier (dit mogen dezelfde óf heel andere personen zijn dan bij Brief 1, bv. familielid + notaris).
 2. Vul uw eigen naam en e-mailadres in, en kies **hoe vaak** u de controle-vraag wilt krijgen:
    * **Meerdere keren per dag** (2 of 3 vaste tijdstippen per dag, bv. `09:00` en `20:00`)
    * **Elke dag** (op een vast gekozen uur)

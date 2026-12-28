@@ -253,22 +253,50 @@
       <div class="grid-2">
         <div class="card">
           <h2 data-i18n="benCardTitle">Wie mogen we per e-mail verwittigen?</h2>
-          <p class="subtitle" data-i18n="benCardSub">Vul het e-mailadres in van de persoon die uw zaken mag afhandelen wanneer u er niet meer bent.</p>
+          <p class="subtitle" data-i18n="benCardSub">U kunt voor Brief 1 (Welzijnscheck) en Brief 2 (Beveiligd Dossier) dezelfde óf verschillende personen kiezen, en per brief meerdere e-mailadressen toevoegen.</p>
 
-          <div class="form-group">
-            <label for="beneficiaryName" data-i18n="lblBenName">Naam van uw begunstigde</label>
-            <input type="text" id="beneficiaryName" data-i18n-placeholder="phBenName" />
+          <!-- BRIEF 1 (STAP 1: WELZIJNSCHECK) -->
+          <div id="stage1RecipientsBox" style="background:#fffdf7; border:1.5px solid #e6c57a; border-radius:13px; padding:15px 16px; margin-bottom:16px;">
+            <div style="margin-bottom:8px;">
+              <span class="step-num amber" data-i18n="benS1BoxBadge">&#128233; Brief 1 (Stap 1 — Welzijnscheck)</span>
+            </div>
+            <h3 data-i18n="benS1BoxTitle" style="font-size:15.5px; margin-bottom:5px; color:#78350f;">
+              Begunstigde(n) voor Brief 1 — Welzijnscheck (zonder geheime codes)
+            </h3>
+            <p class="form-hint" data-i18n="benS1BoxHint" style="margin-bottom:10px; line-height:1.5;">
+              Wie mag eerst een gewone controle-mail krijgen (bv. een buur, kennis of familielid om even te kijken of alles goed met u gaat)? U kunt één of meerdere personen toevoegen.
+            </p>
+            <div id="stage1DisabledNote" class="form-hint" data-i18n="benS1DisabledNote" style="display:none; background:#fef3c7; color:#92400e; padding:8px 11px; border-radius:8px; margin-bottom:10px; font-weight:600;">
+              &#8505;&#65039; Let op: 2-staps veiligheid staat momenteel uitgeschakeld hiernaast, waardoor Brief 1 wordt overgeslagen.
+            </div>
+            <div id="stage1RecipientsList"></div>
+            <button type="button" class="btn btn-secondary" id="btnAddStage1Rec" data-i18n="btnAddStage1Rec" style="width:100%; margin-top:6px; font-size:13.5px; padding:9px 12px;">
+              &#10133; Extra e-mailadres / persoon toevoegen voor Brief 1
+            </button>
           </div>
-          <div class="form-group">
-            <label for="beneficiaryEmail" data-i18n="lblBenEmail">E-mailadres van uw begunstigde *</label>
-            <input type="email" id="beneficiaryEmail" data-i18n-placeholder="phBenEmail" />
+
+          <!-- BRIEF 2 (STAP 2: BEVEILIGDE BRIEF & DOSSIER) -->
+          <div id="stage2RecipientsBox" style="background:#f4fbf8; border:1.5px solid #9fd5c6; border-radius:13px; padding:15px 16px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span class="step-num" data-i18n="benS2BoxBadge">&#128272; Brief 2 (Stap 2 — Beveiligde Brief &amp; Dossier)</span>
+              <button type="button" class="btn btn-secondary" id="btnCopyS1ToS2" data-i18n="btnCopyS1ToS2" style="padding:5px 11px; font-size:12.5px;">
+                &#128203; Kopieer van Brief 1
+              </button>
+            </div>
+            <h3 data-i18n="benS2BoxTitle" style="font-size:15.5px; margin-bottom:5px; color:var(--primary);">
+              Begunstigde(n) voor Brief 2 — Uw Nalatenschapsbrief &amp; Dossier
+            </h3>
+            <p class="form-hint" data-i18n="benS2BoxHint" style="margin-bottom:10px; line-height:1.5;">
+              Wie moet uw versleutelde persoonlijke brief en dossier ontvangen (bv. familielid, erfgenaam en/of notaris)? Dit mogen andere personen zijn dan bij Brief 1, en u kunt meerdere e-mailadressen toevoegen.
+            </p>
+            <div id="stage2RecipientsList"></div>
+            <button type="button" class="btn btn-secondary" id="btnAddStage2Rec" data-i18n="btnAddStage2Rec" style="width:100%; margin-top:6px; font-size:13.5px; padding:9px 12px;">
+              &#10133; Extra e-mailadres / persoon toevoegen voor Brief 2
+            </button>
           </div>
-          <div class="form-group">
-            <label for="beneficiaryCc" data-i18n="lblBenCc">Optioneel 2de e-mailadres (bv. notaris of tweede familielid)</label>
-            <input type="email" id="beneficiaryCc" data-i18n-placeholder="phBenCc" />
-          </div>
-          <div class="form-group">
-            <label for="beneficiaryLang" data-i18n="lblBenLang">In welke taal sturen we de e-mail naar uw begunstigde?</label>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="beneficiaryLang" data-i18n="lblBenLang">In welke taal sturen we de e-mails naar uw begunstigde(n)?</label>
             <select id="beneficiaryLang">
               <option value="same" data-i18n="optSameAsApp">Zelfde taal als deze app</option>
               <option value="nl">Nederlands</option>
